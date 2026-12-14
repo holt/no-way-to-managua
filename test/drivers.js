@@ -2,6 +2,8 @@
 import { createWorld, stepWorld } from '../src/world.js';
 import { gustAmp } from '../src/hazards.js';
 
+const dodges = new WeakMap(); // the dodge each world's driver has committed to, kept out of the sim object
+
 export function careful(w) {
   const tr = w.truck, hz = w.hazards;
   let target = 1.25;
@@ -44,9 +46,10 @@ export function careful(w) {
     // Commit to a choice: re-deciding every frame dithers between braking and sprinting and gets hit.
     // Prefer gentle changes of pace; settle for a near miss (margin 34) before resorting to a flat-out sprint.
     const speeds = [target, 0.6, 1.5, 0.5, 0.9, 1.8];
-    if (w.dodge == null || !safe(w.dodge, 34)) w.dodge = speeds.find((v) => safe(v)) ?? speeds.find((v) => safe(v, 34)) ?? 2.2;
-    target = w.dodge;
-  } else w.dodge = null;
+    let dodge = dodges.get(w);
+    if (dodge == null || !safe(dodge, 34)) dodges.set(w, (dodge = speeds.find((v) => safe(v)) ?? speeds.find((v) => safe(v, 34)) ?? 2.2));
+    target = dodge;
+  } else dodges.delete(w);
   return {
     throttle: tr.vx < target,
     brake: false,                                   // reverse at speed throws the load: slow by easing off instead

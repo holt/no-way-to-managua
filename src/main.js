@@ -29,7 +29,8 @@ function setState(s) { game.state = s; game.stateT = 0; }
 
 export function startStage(i) {
   const g = game;
-  g.stage = i; g.world = createWorld(i, 'low', g.truckId); g.particles = []; g.camY = 0; g.shake = 0; g.flash = 0;
+  const route = i === g.stage && g.world?.stageIndex === i ? g.world.route : 'low'; // a retry keeps the road you picked at the fork
+  g.stage = i; g.world = createWorld(i, route, g.truckId); g.particles = []; g.camY = 0; g.shake = 0; g.flash = 0;
   stopMusic(); setEngine(0, false);
   setState('intro');
 }

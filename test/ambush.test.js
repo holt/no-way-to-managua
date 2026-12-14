@@ -102,3 +102,19 @@ test('keeping moving never triggers the crew behind', () => {
   }
   assert.equal(rear, 0);
 });
+
+test('rounds already in the air still fly and land after the truck leaves the ambush stretch', () => {
+  const w = createWorld(stage), z = w.hazards.ambushes[0];
+  for (let i = 0; i < 4000 && !w.hazards.shells.length; i++) stepWorld(w, cruise(1.0)(w));
+  const shell = w.hazards.shells[0], t0 = shell.t;
+  const x = z.x1 + 60; // jump well past the end of the stretch (and short of the next one)
+  assert.ok(!w.hazards.ambushes.some((a) => x >= a.x0 && x <= a.x1));
+  Object.assign(w.truck, { x, vx: 0 });
+  for (const wh of [w.truck.rear, w.truck.front]) Object.assign(wh, { y: w.groundY(x) - 5, vy: 0, b: w.groundY(x) - 7, bv: 0 });
+  const landed = [];
+  for (let i = 0; i < 20; i++) stepWorld(w, { throttle: false, brake: false, handbrake: true });
+  assert.equal(shell.t, t0 + 20, 'the round keeps advancing');
+  for (let i = 0; i < 120; i++) { stepWorld(w, { throttle: false, brake: false, handbrake: true }); for (const e of w.events) if (e.type.startsWith('shell')) landed.push(e.type); }
+  assert.deepEqual(landed, ['shellland']);
+  assert.equal(w.hazards.shells.length, 0);
+});

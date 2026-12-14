@@ -86,3 +86,19 @@ test('a real run saves the high score as soon as a stage is cleared', () => {
   assert.ok(game.hi > 0);
   assert.equal(Number(dom.storage.value), game.hi);
 });
+
+test('retrying a stage keeps the fork road you chose; a new stage starts on the default', async () => {
+  const { startStage } = await import('../src/main.js');
+  const { STAGES } = await import('../src/stages.js');
+  const { setRoute } = await import('../src/world.js');
+  const forked = STAGES.findIndex((s) => s.segments.some((g) => g.type === 'fork'));
+  startStage(forked);
+  assert.equal(game.world.route, 'low');
+  assert.equal(setRoute(game.world, 'high'), true);
+  startStage(forked);                      // what happens after losing a truck
+  assert.equal(game.world.route, 'high');
+  startStage(forked + 1);
+  assert.equal(game.world.route, 'low');
+  startStage(forked);                      // arriving fresh from another stage
+  assert.equal(game.world.route, 'low');
+});

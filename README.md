@@ -31,6 +31,7 @@ Then open <http://localhost:8080>. Add `?stage=3` (1-6) to practise a stage, and
 | `↑` / `↓` | Choose the road at a fork |
 | `Enter` / `P` | Start, pause |
 | `M` | Mute |
+| `N` | Skip to the next stage. **Temporary playtest aid**: the run stops scoring. To be removed |
 
 Touch devices get on-screen buttons.
 
