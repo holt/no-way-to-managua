@@ -1,4 +1,4 @@
-# Nitro Haul
+# No Way to Managua
 
 An original pixel-art side-scrolling arcade game. The well is burning, and the only thing that can
 snuff it is a truckload of unstable nitro. Drive it there across six stages of very bad road.
@@ -44,6 +44,12 @@ Touch devices get on-screen buttons.
 4. **Slide Zone** - logs and debris, and a fork: long and smooth, or short and rough.
 5. **Ambush Pass** - mortar crews range on where you're heading. Nothing marks where a round will land: when you hear one fired, speed up or brake so you aren't there. Don't sit still either - the crew you just passed will open up on you.
 6. **Night Fields** - only your lamps and the gas flares to see by.
+
+## Music
+
+Each screen plays a built-in chiptune unless a recorded track is present. To use your own, drop a file
+in `music/` named for where it should play: `title`, or `level1` to `level6`, as `.ogg` or `.mp3`
+(for example `music/level3.ogg`). OGG loops more cleanly than MP3. Missing files fall back to the chiptune.
 
 ## Code
 

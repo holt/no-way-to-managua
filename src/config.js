@@ -1,5 +1,6 @@
 // Global constants: title, screen size, palette, physics tuning.
-export const TITLE = 'NITRO HAUL';
+export const TITLE = 'NO WAY TO MANAGUA';
+export const TITLE_LINES = ['NO WAY TO', 'MANAGUA']; // how the logo is stacked on the title screen
 // Screen is 480x270 pixels; the simulation works in world units drawn at S pixels each.
 export const W = 480, H = 270, HUD_H = 26, S = 2;
 export const VIEW_W = W / S;

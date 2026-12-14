@@ -1,6 +1,6 @@
 // The title screen painting: a blood-orange sky with a skull in the smoke, a cliff road, and the logo.
 // Painted once per session onto a 480x270 canvas using a single dark-red-to-cream ramp.
-import { W, H, TITLE } from './config.js';
+import { W, H, TITLE_LINES } from './config.js';
 import { GLYPHS } from './sprites.js';
 import { mk, bayer, hash, oval, dither, palm, clump, sharedArt } from './art.js';
 
@@ -96,7 +96,8 @@ function paintJungle(g, rnd) {
   for (let i = 0; i < 8; i++) oval(g, 446 + i * 6, 262 - hash(i + 9) * 8, 12, 10, K[0]);
 }
 
-function paintLogo(g, str, cy, sc) {
+// depth scales the extrusion and outline, so a small line of lettering isn't swamped by its own shadow
+function paintLogo(g, str, cy, sc, depth = 1) {
   const wd = str.length * 6 * sc - sc, lean = 0.24, x0 = Math.round((W - wd) / 2 - 3 * sc * lean), y0 = Math.round(cy - 3.5 * sc);
   const blocks = [];
   [...str].forEach((ch, i) => {
@@ -104,10 +105,11 @@ function paintLogo(g, str, cy, sc) {
     if (gl) for (let r = 0; r < 7; r++) for (let c = 0; c < 5; c++) if (gl[r][c] === '1') blocks.push([x0 + i * 6 * sc + c * sc + Math.round((6 - r) * sc * lean), y0 + r * sc, r]);
   });
   const pass = (dy, grow, col) => { g.fillStyle = col; for (const [x, y] of blocks) g.fillRect(x - grow, y + dy - grow, sc + 2 + grow * 2, sc + grow * 2); };
-  for (let d = 0; d <= 11; d++) pass(d, 3, K[0]);                 // heavy outline and cast shadow
-  for (let d = 9; d >= 7; d--) pass(d, 0, K[3]);                  // stacked extrusion
-  for (let d = 6; d >= 4; d--) pass(d, 0, K[5]);
-  for (let d = 3; d >= 1; d--) pass(d, 0, K[6]);
+  const e = (n) => Math.max(1, Math.round(n * depth)), grow = depth < 1 ? 2 : 3;
+  for (let d = 0; d <= e(9) + 2; d++) pass(d, grow, K[0]);         // heavy outline and cast shadow
+  for (let d = e(9); d > e(6); d--) pass(d, 0, K[3]);             // stacked extrusion
+  for (let d = e(6); d > e(3); d--) pass(d, 0, K[5]);
+  for (let d = e(3); d >= 1; d--) pass(d, 0, K[6]);
   pass(0, 0, K[8]);
   for (const [x, y, r] of blocks) {                               // weathered lower edge, bright top edge
     if (r >= 4) dither(g, x, y, sc + 2, sc, K[6], (r - 3) * 0.13);
@@ -122,7 +124,8 @@ export function titleArt() {
     let seed = 5;
     const rnd = () => hash(seed++);
     paintSky(g); paintRidges(g); paintCliff(g); paintTruck(g); paintJungle(g, rnd);
-    paintLogo(g, TITLE, 132, 6);
+    paintLogo(g, TITLE_LINES[0], 104, 3, 0.5);
+    paintLogo(g, TITLE_LINES[1], 140, 6);
     baked = c;
   }
   return baked;

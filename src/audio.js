@@ -23,6 +23,16 @@ const SONGS = {
   },
 };
 
+// Browsers start an audio context "suspended" until the player presses a key or clicks. We create
+// it at load anyway, so music can be fetched, decoded and queued, and then begins the instant the
+// first interaction resumes the context - instead of only starting to load at that point.
+export function unlockAudio() {
+  initAudio();
+  if (ac && ac.state === 'suspended') ac.resume();
+}
+export const audioLocked = () => !ac || ac.state !== 'running';
+export const musicState = () => ({ context: ac ? ac.state : 'none', track: wanted, playing: !!source, synth: !!timer });
+
 export function initAudio() {
   if (ac || typeof window === 'undefined') return;
   const AC = window.AudioContext || window.webkitAudioContext;
@@ -93,16 +103,61 @@ function tick() {
   }
 }
 
-export function playMusic(name, tr = 0) {
-  if (!ac) { pending = [name, tr]; return; }
-  stopMusic();
+function startSynth(name, tr = 0) {
   song = { ...SONGS[name], tr }; step = 0; nextT = ac.currentTime + 0.05;
   timer = setInterval(tick, 40);
 }
 
+// Recorded music. Drop a file at music/<track>.ogg or .mp3 (title, level1 ... level6) and it is used
+// in place of the built-in chiptune for that screen; anything missing falls back to the synth.
+const MUSIC_VOLUME = 0.7;
+const tracks = new Map(); // track name -> Promise<AudioBuffer | null>
+let musicGain = null, source = null, wanted = null;
+
+function loadTrack(name) {
+  if (!tracks.has(name)) tracks.set(name, (async () => {
+    for (const ext of ['ogg', 'mp3']) {
+      try {
+        const res = await fetch(`music/${name}.${ext}`);
+        if (res.ok) return await ac.decodeAudioData(await res.arrayBuffer());
+      } catch { /* missing or undecodable: try the next format */ }
+    }
+    return null;
+  })());
+  return tracks.get(name);
+}
+
+// Where the audible part of a track starts and ends, so playback and loops skip silent padding.
+function audibleSpan(buf) {
+  const data = buf.getChannelData(0);
+  let a = 0, b = data.length - 1;
+  while (a < b && Math.abs(data[a]) < 0.004) a++;
+  while (b > a && Math.abs(data[b]) < 0.004) b--;
+  return [Math.max(0, a / buf.sampleRate - 0.02), Math.min(buf.duration, b / buf.sampleRate + 0.05)];
+}
+
+export function preloadMusic(track) { if (ac) loadTrack(track); }
+
+// track: file name to look for in music/. fallback: [songName, transpose] for the synth.
+export function playMusic(track, fallback = null) {
+  if (!ac) { pending = [track, fallback]; return; }
+  stopMusic();
+  wanted = track;
+  loadTrack(track).then((buf) => {
+    if (wanted !== track) return; // something else was asked for while this was loading
+    if (!buf) { if (fallback) startSynth(...fallback); return; }
+    if (!musicGain) { musicGain = ac.createGain(); musicGain.gain.value = MUSIC_VOLUME; musicGain.connect(master); }
+    source = ac.createBufferSource();
+    const [from, to] = audibleSpan(buf);
+    source.buffer = buf; source.loop = true; source.loopStart = from; source.loopEnd = to;
+    source.connect(musicGain); source.start(0, from);
+  });
+}
+
 export function stopMusic() {
-  pending = null; song = null;
+  pending = null; song = null; wanted = null;
   if (timer) { clearInterval(timer); timer = null; }
+  if (source) { try { source.stop(); } catch { /* already stopped */ } source.disconnect(); source = null; }
 }
 
 export const isMuted = () => muted;

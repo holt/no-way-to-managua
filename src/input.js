@@ -7,7 +7,10 @@ const down = new Set(), hit = new Set();
 
 export function initInput(onFirstInput) {
   const press = (k) => { if (!down.has(k)) hit.add(k); down.add(k); onFirstInput(); };
-  window.addEventListener('keydown', (e) => { const k = MAP[e.code]; if (k) { e.preventDefault(); press(k); } });
+  // Browsers keep audio locked until the player does something, so any key or click unlocks it -
+  // that lets the title music start without having to leave the title screen.
+  window.addEventListener('keydown', (e) => { const k = MAP[e.code]; if (k) { e.preventDefault(); press(k); } else onFirstInput(); });
+  window.addEventListener('pointerdown', () => onFirstInput());
   window.addEventListener('keyup', (e) => { const k = MAP[e.code]; if (k) down.delete(k); });
   window.addEventListener('blur', () => down.clear());
   for (const el of document.querySelectorAll('[data-key]')) {

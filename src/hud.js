@@ -4,6 +4,7 @@ import { rect as R, text, textC, textW, art } from './render.js';
 import { hash } from './art.js';
 import { titleArt } from './titleart.js';
 import { gustWarning } from './hazards.js';
+import { audioLocked } from './audio.js';
 
 const GAUGE = [C.n5, C.n5, C.n6, C.n6, C.n7, C.n7, C.yellow, C.yellow, C.yellow, C.orange, C.orange, C.orange, C.red, C.red, C.red, C.red];
 
@@ -78,8 +79,9 @@ export function drawTitle(g) {
   }
   text('THE WELL IS BURNING.', 8, H - 38, C.b8, 1, C.black);
   text('ONLY THE NITRO CAN SNUFF IT.', 8, H - 27, C.b8, 1, C.black);
-  if (t & 32) textC('PRESS ENTER', 178, C.yellow, 1, C.black);
+  if (t & 32) textC('PRESS ENTER', 184, C.yellow, 1, C.black);
   text('> DRIVE  < REVERSE  SPACE HANDBRAKE  M MUTE', 8, H - 12, C.b7, 1, C.black);
+  if (audioLocked() && t % 90 < 60) text('CLICK OR PRESS ANY KEY FOR SOUND', 8, 6, C.b7, 1, C.black);
   const hi = `HI ${String(g.hi).padStart(6, '0')}`;
   text(hi, W - 8 - textW(hi), 6, C.b7, 1, C.black);
 }

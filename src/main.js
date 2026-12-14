@@ -5,7 +5,7 @@ import { createWorld, stepWorld, setRoute } from './world.js';
 import { initRender, setScale, drawWorld, drawBoom, art } from './render.js';
 import { drawHUD, drawPlayBanners, drawCard, drawTitle, drawSelect, setHudContext } from './hud.js';
 import { initInput, held, pressed, endFrame } from './input.js';
-import { initAudio, sfx, setEngine, playMusic, stopMusic, toggleMute } from './audio.js';
+import { initAudio, unlockAudio, sfx, setEngine, playMusic, preloadMusic, stopMusic, toggleMute } from './audio.js';
 
 const canvas = document.getElementById('game');
 const ctx = initRender(canvas);
@@ -32,6 +32,7 @@ export function startStage(i) {
   const route = i === g.stage && g.world?.stageIndex === i ? g.world.route : 'low'; // a retry keeps the road you picked at the fork
   g.stage = i; g.world = createWorld(i, route, g.truckId); g.particles = []; g.camY = 0; g.shake = 0; g.flash = 0;
   stopMusic(); setEngine(0, false);
+  preloadMusic(`level${i + 1}`); // fetch and decode during the intro card
   setState('intro');
 }
 
@@ -42,7 +43,7 @@ function askQuit() { game.quitFrom = game.state; setEngine(0, false); setState('
 function toTitle() {
   game.practice = false;
   game.world = createWorld(0); game.particles = [];
-  stopMusic(); playMusic('title');
+  stopMusic(); playMusic('title', ['title', 0]);
   setState('title');
 }
 
@@ -155,7 +156,7 @@ function update() {
     case 'intro':
       if (esc) { askQuit(); break; }
       // One-second guard so a stray press can't skip the stage hints.
-      if (g.stateT > 170 || (g.stateT > 60 && go)) { playMusic(...g.world.stage.music); setState('play'); }
+      if (g.stateT > 170 || (g.stateT > 60 && go)) { playMusic(`level${g.stage + 1}`, g.world.stage.music); setState('play'); }
       break;
     case 'play':
       if (esc) { askQuit(); break; }
@@ -245,8 +246,9 @@ function fit() {
 window.addEventListener('resize', fit);
 fit();
 
-initInput(initAudio);
-playMusic('title'); // queued until the first key press unlocks audio
+initInput(unlockAudio);
+initAudio();                      // created up front; it stays silent until the first key or click
+playMusic('title', ['title', 0]); // loads and queues now, so it is ready the moment audio unlocks
 
 // Practice shortcut: index.html?stage=3 jumps straight to that stage.
 // Practice runs start with a fresh set of trucks and never touch the high score.
