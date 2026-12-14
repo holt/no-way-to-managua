@@ -1,0 +1,63 @@
+# Nitro Haul
+
+An original pixel-art side-scrolling arcade game. The well is burning, and the only thing that can
+snuff it is a truckload of unstable nitro. Drive it there across six stages of very bad road.
+
+Every jolt raises the **NITRO** meter; smooth driving lets it bleed off. Fill it and the load goes up.
+Crawl too slowly and the clock runs out. You have three trucks.
+
+Pick your truck before each run:
+
+- **Wasp** - faster, quicker off the line, but stiff: more of every bump reaches the load.
+- **Ox** - a little slower, stops shorter, and soaks up rough road.
+
+## Run
+
+No build step and no dependencies. ES modules need a web server, so:
+
+```sh
+npm start        # python3 -m http.server 8080
+```
+
+Then open <http://localhost:8080>. Add `?stage=3` (1-6) to practise a stage, and `&truck=wasp` or `&truck=ox` to pick the truck for it.
+
+## Controls
+
+| Key | Action |
+| --- | --- |
+| `→` / `D` | Throttle. Ease off to slow down gently (engine braking) |
+| `←` / `A` | Reverse. Fine from a crawl; at speed it stops you hard and throws the load worst of all |
+| `Space` | Handbrake. Holds on slopes; at speed it skids and throws the load |
+| `↑` / `↓` | Choose the road at a fork |
+| `Enter` / `P` | Start, pause |
+| `M` | Mute |
+
+Touch devices get on-screen buttons.
+
+## Stages
+
+1. **Mud Flats** - potholes, washboard and mud that saps your speed.
+2. **Cliff Road** - falling rock (watch for the shadow) and pale road that crumbles if you linger.
+3. **Storm Crossing** - plank bridges that buck in the wind. Creep through gusts; don't park on pale planks.
+4. **Slide Zone** - logs and debris, and a fork: long and smooth, or short and rough.
+5. **Ambush Pass** - mortar crews range on where you're heading. Nothing marks where a round will land: when you hear one fired, speed up or brake so you aren't there. Don't sit still either - the crew you just passed will open up on you.
+6. **Night Fields** - only your lamps and the gas flares to see by.
+
+## Code
+
+- `src/terrain.js`, `truck.js`, `cargo.js`, `hazards.js`, `world.js` - pure simulation, no DOM.
+- `src/stages.js` - declarative stage data (segments, timers); `src/themes.js` - per-stage art direction.
+- `src/art.js` - every image is painted procedurally at load: truck, wheels, props, skies, scenery strips, ground texture.
+- `src/titleart.js` - the title screen painting.
+- `src/render.js`, `hud.js`, `sprites.js` (font) - 480x270 canvas renderer, scaled by whole numbers.
+- `src/audio.js` - WebAudio chip synth and sequencer; no audio files.
+- `src/config.js` - title, palette and physics tuning.
+
+## Tests
+
+```sh
+npm test
+```
+
+Unit tests for the simulation, headless playthroughs of every stage (a careful scripted driver must
+finish in time; flooring it must explode), and a smoke test that runs the real game loop against a stub DOM.

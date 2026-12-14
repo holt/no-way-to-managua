@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Nitro Haul</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; touch-action: none; }
+  canvas { image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
+  #touch { display: none; position: fixed; left: 0; right: 0; bottom: 8px; justify-content: space-between; padding: 0 8px; pointer-events: none; }
+  #touch div { display: flex; gap: 8px; }
+  #touch button {
+    pointer-events: auto; width: 64px; height: 64px; font: bold 14px monospace; color: #fcfcfc;
+    background: rgba(60, 60, 68, .7); border: 2px solid #bcbcc4; border-radius: 0; user-select: none; -webkit-user-select: none;
+  }
+  @media (pointer: coarse) { #touch { display: flex; } }
+</style>
+</head>
+<body>
+<canvas id="game" width="480" height="270"></canvas>
+<div id="touch">
+  <div><button data-key="brake">&lt;</button><button data-key="handbrake">STOP</button></div>
+  <div><button data-key="up">^</button><button data-key="down">v</button><button data-key="start">GO</button><button data-key="throttle">&gt;</button></div>
+</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
