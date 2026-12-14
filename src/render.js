@@ -2,7 +2,7 @@
 import { W, H, HUD_H, S, GROUND_SY, PAL as C } from './config.js';
 import { GLYPHS } from './sprites.js';
 import { BASE_Y } from './terrain.js';
-import { gustAmp, shellPos } from './hazards.js';
+import { gustAmp, shellPos, craterAt } from './hazards.js';
 import { sharedArt, themeArt, hash } from './art.js';
 
 let ctx;
@@ -179,7 +179,12 @@ function drawTerrain(w, th, A, camX, camY, t) {
   for (let sx = 0; sx < W; sx++) {
     const wpx = camX + sx, wx = wpx / S, s = surf[Math.min(last, wx | 0)];
     const gy = Math.round(w.groundY(wx) * S - camY);
+    const blast = w.hazards.craters.length ? craterAt(w.hazards, wx) : 0;
     if (s === 2) { // plank bridge
+      if (blast > 0.12) { // the deck is simply gone; splintered ends hang at the edges
+        if (blast < 0.3 && (wpx & 3) !== 3) R(sx, gy - (blast - 0.12) * 60, 1, 4, C.b3);
+        continue;
+      }
       const pl = Math.floor(wpx / 16), u = wpx & 15;
       if (u !== 15) {
         R(sx, gy, 1, 5, WOOD[Math.floor(hash(pl) * 3)]);
@@ -197,7 +202,13 @@ function drawTerrain(w, th, A, camX, camY, t) {
     }
     ctx.drawImage(A.dirt, wpx & 63, 0, 1, 80, sx, gy, 1, 80);
     if (gy + 80 < H) R(sx, gy + 80, 1, H - gy - 80, th.dirt[0]);
-    if (s === 1) { // mud
+    if (blast > 0) { // charred, still-glowing earth in the crater
+      R(sx, gy, 1, 4 + blast * 8, C.black); R(sx, gy + 4 + blast * 8, 1, 4, C.b1);
+      if (hash(wpx * 1.9) > 0.6) R(sx, gy + 2 + hash(wpx) * 6, 1, 2, C.g1);
+      const glow = hash(wpx * 3.7 + (t >> 3));
+      if (glow > 0.9) R(sx, gy + 1 + (wpx & 3), 1, 1, glow > 0.96 ? C.yellow : C.orange);
+      if (blast < 0.2 && hash(wpx * 5.3) > 0.5) R(sx, gy - 2, 1, 2, th.dirt[2]); // thrown-up lip
+    } else if (s === 1) { // mud
       R(sx, gy, 1, 6, C.b2); R(sx, gy, 1, 1, C.b1);
       if ((wpx * 7 + (wpx >> 3) * 13) % 17 < 6) R(sx, gy + 1, 1, 1, C.b5);
       if (hash(wpx >> 3) > 0.6) R(sx, gy + 2, 1, 1, C.b6);
@@ -361,22 +372,35 @@ function drawHazards(w, camX, camY, t) {
   }
 }
 
+// The truck body is rotated, not sheared: the cab and stakes lean with the slope. It is composed
+// on a small game-resolution scratch canvas with smoothing off, so it stays hard-edged pixel art,
+// and the angle moves in small steps with some stickiness so the pixels don't swim on every tremor.
+const TILT_STEP = 0.025; // radians, about 1.4 degrees: one pixel of rise along the wheelbase
+const tilts = new WeakMap();
+let scratch = null;
 function drawTruck(w, th, camX, camY, t, v) {
-  const A = art(), tr = w.truck, left = Math.round(tr.x * S) - 40 - camX;
+  const A = art(), tr = w.truck, cxm = Math.round(tr.x * S) - camX;
   const yr = tr.rear.b * S - camY - (tr.skid ? 1 : 0), yf = tr.front.b * S - camY + (tr.skid ? 3 : 0); // nose dives in a skid
-  const colY = (c) => Math.round(yr + ((yf - yr) * (c - 16)) / 48); // shear columns rather than rotate
-  const wheels = [[tr.rear, 16], [tr.front, 64]].map(([wh, off]) => [left + off, Math.round(wh.y * S - camY), off]);
-  for (const [cx, cy, off] of wheels) { R(cx - 2, colY(off) - 3, 4, cy - colY(off) + 4, C.black); R(cx - 6, colY(off) - 1, 12, 2, C.g2); } // axle + leaf spring
-  const hot = w.cargo.v;
-  [2, 17, 32].forEach((c, i) => {
-    const j = hot > 50 && ((t >> 1) + i) % 3 === 0 ? (hot > 80 ? 2 : 1) : 0;
-    img(A.crate, left + c, colY(c + 6) - 18 - j);
-  });
-  for (let k = 0; k < 4; k++) R(left + 12 + k * 9, colY(12 + k * 9) - 19, 1, 3, C.b7); // lashing
-  if (hot > 70 && t & 4) R(left + 1, colY(24) - 21, 47, 1, C.red);
-  for (let c = 0; c < 80; c++) ctx.drawImage(A.trucks[w.truckId], c, 0, 1, 34, left + c, colY(c) - 33, 1, 34);
-  if (v.braking) { R(left - 1, colY(0) - 8, 3, 4, C.red); R(left - 2, colY(0) - 7, 1, 2, C.orange); }
-  if (th.dark || th.rain) { R(left + 78, colY(78) - 15, 3, 4, C.pale); R(left + 81, colY(78) - 14, 2, 2, C.yellow); }
+  const raw = Math.atan2(yf - yr, 48);
+  let ang = tilts.get(tr) ?? 0;
+  if (Math.abs(raw - ang) > TILT_STEP * 0.75) { ang = Math.round(raw / TILT_STEP) * TILT_STEP; tilts.set(tr, ang); }
+  const midY = Math.round((yr + yf) / 2), cos = Math.cos(ang), sin = Math.sin(ang);
+
+  const wheels = [[tr.rear, -24], [tr.front, 24]].map(([wh, off]) => [cxm + off, Math.round(wh.y * S - camY), Math.round(midY + off * sin)]);
+  for (const [cx, cy, my] of wheels) { R(cx - 2, my - 3, 4, cy - my + 4, C.black); R(cx - 6, my - 1, 12, 2, C.g2); } // axle + leaf spring
+
+  if (!scratch) { scratch = document.createElement('canvas'); scratch.width = 120; scratch.height = 104; }
+  const g = scratch.getContext('2d'), hot = w.cargo.v;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 120, 104); g.imageSmoothingEnabled = false;
+  g.setTransform(cos, sin, -sin, cos, 60, 64); g.translate(-40, -33); // sprite point (40,33), mid-chassis, sits at (60,64)
+  [2, 17, 32].forEach((c, i) => g.drawImage(A.crate, c, 15 - (hot > 50 && ((t >> 1) + i) % 3 === 0 ? (hot > 80 ? 2 : 1) : 0)));
+  g.fillStyle = C.b7; for (let k = 0; k < 4; k++) g.fillRect(12 + k * 9, 14, 1, 3); // lashing
+  if (hot > 70 && t & 4) { g.fillStyle = C.red; g.fillRect(1, 12, 47, 1); }
+  g.drawImage(A.trucks[w.truckId], 0, 0);
+  if (v.braking) { g.fillStyle = C.red; g.fillRect(-1, 25, 3, 4); g.fillStyle = C.orange; g.fillRect(-2, 26, 1, 2); }
+  if (th.dark || th.rain) { g.fillStyle = C.pale; g.fillRect(78, 18, 3, 4); g.fillStyle = C.yellow; g.fillRect(81, 19, 2, 2); }
+  ctx.drawImage(scratch, cxm - 60, midY - 64);
+
   const frame = tr.skid ? 0 : Math.floor((((tr.x * S) / 10 / (Math.PI / 3)) % 1 + 1) % 1 * 6); // locked wheels don't turn
   for (const [cx, cy] of wheels) img(A.wheels[frame], cx - 10, cy - 10);
 }
@@ -443,11 +467,10 @@ function drawDark(w, camX, camY, t, wellOut) {
 }
 
 // A detonation that began f frames ago at screen (x, y): flash, a lobed fireball that boils upward
-// and cools from the outside in, smoke that thins out, flung sparks, a shock ring and a scorch mark.
+// and cools from the outside in, smoke that thins out, flung sparks and a shock ring. (The crater itself is real terrain.)
 const LOBES = 9, BOOM_LIFE = [46, 38, 30, 22, 14]; // frames each fire layer lasts, outer to inner
 export function drawBoom(x, y, f) {
   if (f < 5) R(0, 0, W, H, 'rgba(255,242,160,0.8)');
-  for (let dy = -3; dy <= 3; dy++) R(x - 44 * (1 - Math.abs(dy) / 4), y + 22 + dy, 88 * (1 - Math.abs(dy) / 4), 1, 'rgba(10,10,18,0.6)'); // scorch
   const g = Math.min(1, f / 12), ease = 1 - (1 - g) * (1 - g);
   const lobe = (i) => {
     const a = hash(i * 5.1) * 6.283, sp = 0.5 + hash(i * 9.3) * 0.7, dist = ease * 34 * sp + f * 0.25 * sp;

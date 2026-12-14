@@ -47,7 +47,10 @@ export function stepWorld(w, input) {
   if (jolt > 0.3) w.events.push({ type: 'thud', power: jolt });
 
   w.timer--;
-  if (w.cargo.exploded) w.status = 'exploded';
+  if (w.cargo.exploded) {
+    w.status = 'exploded';
+    w.hazards.craters.push({ x: tr.x, r: 30, depth: 11 }); // the load takes a chunk of the road with it
+  }
   else if (tr.x >= ter.finishX) w.status = 'clear';
   else if (w.timer <= 0) w.status = 'timeout';
 }

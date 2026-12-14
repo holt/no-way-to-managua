@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { STAGES } from '../src/stages.js';
 import { TRUCKS, TRUCK_IDS } from '../src/config.js';
-import { createWorld, setRoute } from '../src/world.js';
+import { createWorld, setRoute, stepWorld } from '../src/world.js';
 import { run, careful, reckless } from './drivers.js';
 
 for (const truck of TRUCK_IDS) {
@@ -47,4 +47,20 @@ test('route can be switched before the fork but not after', () => {
   w.truck.x = w.terrain.forkX + 10;
   assert.equal(setRoute(w, 'low'), false);
   assert.equal(w.route, 'high');
+});
+
+test('an explosion blows a crater in the road where the truck was', () => {
+  const w = createWorld(0), before = (x) => w.terrain.h(x);
+  for (let i = 0; i < 3000 && w.status === 'run'; i++) stepWorld(w, reckless());
+  assert.equal(w.status, 'exploded');
+  const x = w.truck.x, [k] = w.hazards.craters;
+  assert.equal(w.hazards.craters.length, 1);
+  assert.equal(k.x, x);
+  assert.ok(w.groundY(x) - before(x) > 8, 'deepest under the truck');
+  assert.ok(w.groundY(x + k.r * 0.6) - before(x + k.r * 0.6) > 2, 'bowl-shaped');
+  assert.ok(w.groundY(x + k.r * 0.6) < w.groundY(x));
+  assert.ok(w.groundY(x + k.r * 1.15) < before(x + k.r * 1.15), 'raised lip');
+  assert.equal(w.groundY(x + k.r * 2), before(x + k.r * 2), 'untouched beyond it');
+  for (let i = 0; i < 50; i++) stepWorld(w, reckless());
+  assert.equal(w.hazards.craters.length, 1, 'only one crater per explosion');
 });

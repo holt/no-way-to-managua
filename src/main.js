@@ -19,10 +19,10 @@ function saveHi() {
   try { localStorage.setItem(HI_KEY, String(game.hi)); } catch { /* storage unavailable */ }
 }
 
-// States: title, select, intro, play, paused, boom, late, clear, gameover, ending
+// States: title, select, intro, confirm (quit dialog), play, paused, boom, late, clear, gameover, ending
 export const game = {
   state: 'title', stateT: 0, t: 0, stage: 0, lives: LIVES, score: 0, hi: loadHi(),
-  world: createWorld(0), camX: 0, camY: 0, particles: [], shake: 0, flash: 0, tally: null, lastThud: 0, boomAt: null, braking: false, practice: false, truckId: 'ox',
+  world: createWorld(0), camX: 0, camY: 0, particles: [], shake: 0, flash: 0, tally: null, lastThud: 0, boomAt: null, braking: false, practice: false, quitFrom: null, truckId: 'ox',
 };
 
 function setState(s) { game.state = s; game.stateT = 0; }
@@ -36,6 +36,8 @@ export function startStage(i) {
 }
 
 function newGame() { game.practice = false; game.lives = LIVES; game.score = 0; sfx.select(); startStage(0); }
+
+function askQuit() { game.quitFrom = game.state; setEngine(0, false); setState('confirm'); }
 
 function toTitle() {
   game.practice = false;
@@ -117,6 +119,7 @@ function play() {
     stopMusic(); setEngine(0, false); sfx.explode();
     g.boomAt = { x: tr.x, y: tr.rear.b - 6 }; g.shake = 18; g.flash = 4;
     puff(tr.x, tr.rear.b - 6, 140, [PAL.yellow, PAL.orange, PAL.red, PAL.g2, PAL.pale, PAL.b6, PAL.r3], 4.5, 0.08, 80, 4);
+    puff(tr.x, tr.rear.y + 6, 50, w.stage.theme.dirt, 3.4, 0.12, 70, 4); // clods of earth
     for (const dir of [-1, 1]) g.particles.push({ x: tr.x + dir * 12, y: tr.rear.y, vx: dir * (1.2 + Math.random()), vy: -3.5 - Math.random(), g: 0.1, life: 110, img: art().wheels[0] });
     for (let i = 0; i < 3; i++) g.particles.push({ x: tr.x - 10 + i * 8, y: tr.rear.b - 10, vx: (Math.random() - 0.5) * 3, vy: -3 - Math.random() * 2, g: 0.1, life: 100, img: art().crate });
     setState('boom');
@@ -138,7 +141,7 @@ function update() {
   if (pressed('mute')) toggleMute();
   g.shake *= 0.88;
   if (g.flash > 0) g.flash--;
-  const go = pressed('start');
+  const go = pressed('start'), esc = pressed('quit');
 
   switch (g.state) {
     case 'title': if (go) { sfx.select(); setState('select'); } break;
@@ -146,17 +149,24 @@ function update() {
       const step = (pressed('throttle') || pressed('down') ? 1 : 0) - (pressed('brake') || pressed('up') ? 1 : 0);
       if (step) { g.truckId = TRUCK_IDS[(TRUCK_IDS.indexOf(g.truckId) + step + TRUCK_IDS.length) % TRUCK_IDS.length]; sfx.select(); }
       else if (go && g.stateT > 10) newGame();
+      else if (esc) toTitle();
       break;
     }
     case 'intro':
+      if (esc) { askQuit(); break; }
       // One-second guard so a stray press can't skip the stage hints.
       if (g.stateT > 170 || (g.stateT > 60 && go)) { playMusic(...g.world.stage.music); setState('play'); }
       break;
     case 'play':
+      if (esc) { askQuit(); break; }
       // TEMPORARY playtest aid: N jumps to the next stage. The run stops counting for score.
       if (pressed('skip')) { g.practice = true; startStage((g.stage + 1) % STAGES.length); break; }
       if (go || pressed('pause')) { setEngine(0, false); setState('paused'); } else play(); break;
-    case 'paused': if (go || pressed('pause')) setState('play'); break;
+    case 'paused': if (esc) askQuit(); else if (go || pressed('pause')) setState('play'); break;
+    case 'confirm': // quit dialog: Enter abandons the run, Escape goes back to where you were
+      if (go && g.stateT > 10) { saveHi(); toTitle(); }
+      else if (esc) setState(g.quitFrom);
+      break;
     case 'boom': case 'late':
       if (g.stateT > 130) {
         if (--g.lives <= 0) { saveHi(); sfx.over(); setState('gameover'); } else startStage(g.stage);
@@ -202,7 +212,10 @@ function draw() {
     case 'intro':
       drawCard([[`STAGE ${g.stage + 1}`, PAL.yellow], [st.name], ...st.hint.map((h) => [h, PAL.g5]), [`${TRUCKS[g.truckId].name}  -  TRUCKS LEFT: ${g.lives}`, PAL.orange]], 78);
       break;
-    case 'paused': drawCard([['PAUSED', PAL.yellow], ['ENTER TO RESUME', PAL.g5]]); break;
+    case 'paused': drawCard([['PAUSED', PAL.yellow], ['ENTER   RESUME', PAL.g5], ['ESC     QUIT TO TITLE', PAL.g5]]); break;
+    case 'confirm':
+      drawCard([['QUIT TO THE TITLE SCREEN?', PAL.red], ['THIS RUN WILL BE LOST.', PAL.g5], ['ENTER   YES, QUIT', PAL.yellow], ['ESC     NO, KEEP DRIVING', PAL.yellow]]);
+      break;
     case 'boom': if (g.stateT > 50) drawCard([['THE LOAD WENT UP', PAL.red]]); break;
     case 'late': drawCard([['TOO LATE', PAL.red], ['THE FIELD IS LOST', PAL.g5]]); break;
     case 'clear':

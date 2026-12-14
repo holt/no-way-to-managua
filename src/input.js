@@ -1,7 +1,7 @@
 // Keyboard + on-screen touch buttons, exposed as named actions.
 const MAP = {
   ArrowRight: 'throttle', KeyD: 'throttle', ArrowLeft: 'brake', KeyA: 'brake', Space: 'handbrake',
-  ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', Enter: 'start', KeyP: 'pause', KeyM: 'mute', KeyN: 'skip',
+  ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', Enter: 'start', KeyP: 'pause', KeyM: 'mute', KeyN: 'skip', Escape: 'quit',
 };
 const down = new Set(), hit = new Set();
 

@@ -30,6 +30,7 @@ Then open <http://localhost:8080>. Add `?stage=3` (1-6) to practise a stage, and
 | `Space` | Handbrake. Holds on slopes; at speed it skids and throws the load |
 | `↑` / `↓` | Choose the road at a fork |
 | `Enter` / `P` | Start, pause |
+| `Esc` | Quit to the title screen (asks first). Also offered on the pause screen |
 | `M` | Mute |
 | `N` | Skip to the next stage. **Temporary playtest aid**: the run stops scoring. To be removed |
 

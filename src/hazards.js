@@ -19,6 +19,7 @@ export function initHazards(terrain) {
     ambushes: terrain.zones.filter((z) => z.type === 'ambush').map((z) => ({ x0: z.x0, x1: z.x1, period: z.period, cool: 50, shots: 0, idle: 0, rearCool: 0 })),
     shooters: of('shooter').map((h) => ({ x: h.x, flash: 0 })),
     shells: [],
+    craters: [], // { x, r, depth }: holes blown in the ground
   };
 }
 
@@ -30,6 +31,11 @@ export function hazardOffset(hz, x, t) {
       const e = Math.sin((Math.PI * (x - b.x0)) / (b.x1 - b.x0));
       off += e * (5 + gustAmp(t) * Math.sin(x * 0.14 - t * 0.12));
     }
+  }
+  for (const k of hz.craters) { // a bowl with a slightly raised lip
+    const u = Math.abs(x - k.x) / k.r;
+    if (u < 1) off += k.depth * (1 - u * u);
+    else if (u < 1.3) off -= k.depth * 0.14 * Math.sin(((u - 1) / 0.3) * Math.PI);
   }
   for (const c of hz.crumbles) {
     if (c.drop > 0 && x > c.x0 && x < c.x1) off += c.drop * Math.min(1, (x - c.x0) / 8, (c.x1 - x) / 8);
@@ -86,6 +92,13 @@ function stepAmbush(w) {
     else w.events.push({ type: 'shellland', x: s.tx, y });
   }
   if (hz.shells.some((s) => s.done)) hz.shells = hz.shells.filter((s) => !s.done);
+}
+
+// How deep inside a crater world x is: 0 outside, 1 at the centre.
+export function craterAt(hz, x) {
+  let v = 0;
+  for (const k of hz.craters) v = Math.max(v, 1 - Math.abs(x - k.x) / (k.r * 1.15));
+  return v;
 }
 
 export function stepHazards(w) {
