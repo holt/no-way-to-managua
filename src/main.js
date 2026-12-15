@@ -5,6 +5,7 @@ import { createWorld, stepWorld, setRoute } from './world.js';
 import { initRender, setScale, drawWorld, drawBoom } from './render.js';
 import { drawHUD, drawStateOverlay, drawTitle, drawSelect, drawMuted, setHudContext } from './hud.js';
 import { reactToEvents, drivingEffects, explosion } from './feedback.js';
+import { drawCutscene, CUTSCENE_FRAMES, CUES } from './cutscene.js';
 import { initInput, held, pressed, endFrame } from './input.js';
 import {
   initAudio,
@@ -223,10 +224,21 @@ function update() {
         else {
           g.score += g.lives * 1000;
           saveHi();
-          setState('ending');
+          setState('cutscene');
         }
       }
       break;
+    case 'cutscene': {
+      // The ending plays through on its own, with its few sounds on cue. Enter skips it, once it has had
+      // a second to start; either way the final score follows.
+      const cue = CUES[g.stateT];
+      if (cue) sfx[cue[0]](...cue.slice(1));
+      if (g.stateT >= CUTSCENE_FRAMES || (g.stateT > 60 && go)) {
+        playMusic('title', ['title', 0]);
+        setState('ending');
+      }
+      break;
+    }
     case 'gameover':
     case 'ending':
       if (g.stateT > 40 && go) toTitle();
@@ -265,6 +277,12 @@ function drawScreen() {
     drawSelect(g);
     return;
   }
+  if (g.state === 'cutscene' || g.state === 'ending') {
+    // the score card, when it comes, sits over the last frame of the ending
+    drawCutscene(g.state === 'cutscene' ? g.stateT : CUTSCENE_FRAMES);
+    if (g.state === 'ending') drawStateOverlay(g);
+    return;
+  }
   ctx.save();
   if (g.shake > 0.5)
     ctx.translate(Math.round((Math.random() - 0.5) * g.shake), Math.round((Math.random() - 0.5) * g.shake));
@@ -278,7 +296,6 @@ function drawScreen() {
     particles: g.particles,
     hideTruck: w.status === 'exploded',
     lightning: g.flash > 0,
-    wellOut: g.state === 'ending',
     braking: g.state === 'play' && g.braking,
   });
   if (g.state === 'boom') drawBoom(g.boomAt.x * S - g.camX, g.boomAt.y * S - camY, g.stateT);
@@ -323,6 +340,12 @@ if (jump >= 1 && jump <= STAGES.length) {
   game.lives = LIVES;
   game.score = 0;
   startStage(jump - 1);
+}
+// index.html?ending plays the ending cut-scene straight away (as a practice run: nothing is scored).
+if (new URLSearchParams(window.location?.search || '').has('ending')) {
+  game.practice = true;
+  stopMusic();
+  setState('cutscene');
 }
 
 const STEP = 1000 / 60;

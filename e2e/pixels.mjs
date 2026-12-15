@@ -154,6 +154,15 @@ async function snapshot() {
       hud.drawSelect({ ...g, t, truckId });
       out['select.' + truckId + '.' + t] = ofScreen();
     }
+  // 4. The ending cut-scene, at moments across its three shots.
+  const cut = await import('./src/cutscene.js');
+  for (const f of [
+    0, 4, 60, 149, 151, 158, 200, 329, 332, 420, 505, 512, 600, 700, 770, 796, 830, 900, 1000, 1049, 1060, 1200, 1300,
+    1340, 1370, 1395, 1430, 1470, 1499,
+  ]) {
+    cut.drawCutscene(f);
+    out['ending.' + String(f).padStart(4, '0')] = ofScreen();
+  }
   return out;
 }
 

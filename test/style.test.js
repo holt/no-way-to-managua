@@ -11,11 +11,12 @@ const under = (dir) =>
     .filter((f) => /\.m?js$/.test(f))
     .map((f) => dir + f);
 
-const ALL = ['src/', 'src/render/', 'src/art/', 'test/', 'e2e/'].flatMap(under);
+const ALL = ['src/', 'src/render/', 'src/art/', 'src/cutscene/', 'test/', 'e2e/'].flatMap(under);
 const DRAWING = [
-  ...['render', 'art', 'titleart', 'townart', 'hud', 'feedback', 'main'].map((f) => `src/${f}.js`),
+  ...['render', 'art', 'titleart', 'townart', 'cutscene', 'hud', 'feedback', 'main'].map((f) => `src/${f}.js`),
   ...under('src/render/'),
   ...under('src/art/'),
+  ...under('src/cutscene/'),
 ];
 
 test('the renderer and the art are split into modules, each with a comment saying what it is for', () => {

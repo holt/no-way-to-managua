@@ -52,6 +52,8 @@ Touch devices get on-screen buttons.
 5. **Ambush Pass** - mortar crews range on where you're heading. Nothing marks where a round will land: when you hear one fired, speed up or brake so you aren't there. Don't sit still either - the crew you just passed will open up on you.
 6. **Night Fields** - only your lamps and the gas flares to see by, while the well throws burning wreckage onto the road. A piece that lands on the truck ends the run; hold a brisk pace and one is aimed at you.
 
+Reach the well and the ending plays: the fire snuffed, and the driver on their knees in the mud with the pay. Add `?ending` to the URL to watch it without driving there.
+
 ## Music
 
 Each screen plays a built-in chiptune unless a recorded track is present. To use your own, drop a file
@@ -70,6 +72,7 @@ by the MIT licence on the game's code, and may not be redistributed on their own
 - `src/titleart.js` - the title screen painting.
 - `src/townart.js` - the town of Porvenir at the start of stage 1: shacks, cantina, chapel, townsfolk.
 - `src/render.js` - composes each 480x270 frame, scaled by whole numbers. Each layer is drawn in `src/render/`: `canvas.js` (primitives, text), `backdrop.js` (sky, scenery, weather, darkness), `ground.js`, `scenery.js` (roadside objects), `hazards.js`, `truck.js`, `effects.js` (fire, smoke, the explosion).
+- `src/cutscene.js` - the ending, three shots drawn as flat hard-edged polygons; `src/cutscene/shapes.js` (polygon drawing, sky, derrick, fire, smoke) and `figure.js` (the jointed silhouette, its walk and fall, the banknotes).
 - `src/hud.js` - status bar, banners, cards, title and truck-select screens; `src/sprites.js` - the font.
 - `src/feedback.js` - particles, screen shake and sound effects in answer to what the simulation reports.
 - `src/main.js` - boot, the fixed-timestep loop and the game's state machine.

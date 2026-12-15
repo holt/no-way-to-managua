@@ -84,6 +84,9 @@ test('every stage renders, and the last one leads to the ending', () => {
     );
   }
   frames(320);
+  assert.equal(game.state, 'cutscene'); // the ending plays before the final score
+  frames(70);
+  tap('Enter');
   assert.equal(game.state, 'ending');
   assert.ok(game.score > 0);
   frames(60);

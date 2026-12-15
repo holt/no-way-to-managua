@@ -227,6 +227,52 @@ test('recorded music plays, and only one decoded track is kept however many stag
   noErrors();
 });
 
+// Runs in the page: draw every frame of the ending on the real canvas, and count the colours in a few of them.
+async function sweepEnding() {
+  const { drawCutscene, CUTSCENE_FRAMES, BLAST, SHOT2, SHOT3, SHOT4, WHITEOUT } = await import('./src/cutscene.js');
+  const canvas = document.getElementById('game'),
+    g = canvas.getContext('2d');
+  const colours = (f) => {
+    drawCutscene(f);
+    const d = new Uint32Array(g.getImageData(0, 0, canvas.width, canvas.height).data.buffer);
+    return new Set(d).size;
+  };
+  for (let f = 0; f < CUTSCENE_FRAMES; f++) drawCutscene(f);
+  return {
+    frames: CUTSCENE_FRAMES,
+    burning: colours(BLAST - 30),
+    flash: colours(BLAST + 1),
+    hands: colours(SHOT2 + 90),
+    standing: colours(SHOT3 + 100),
+    kneeling: colours(SHOT3 + 480),
+    mud: colours(SHOT4 + 200),
+    whiteout: colours(WHITEOUT),
+    end: colours(CUTSCENE_FRAMES - 1),
+  };
+}
+
+test(
+  'the ending cut-scene plays from ?ending, draws every frame on a real canvas, and can be skipped',
+  opts,
+  async () => {
+    await load('?ending');
+    assert.equal(await state(), 'cutscene');
+    const seen = await page.evaluate(`(${sweepEnding})()`);
+    assert.ok(seen.frames > 600, JSON.stringify(seen));
+    assert.equal(seen.flash, 2, 'the blast is a white frame between the black bars');
+    for (const shot of ['burning', 'hands', 'standing', 'kneeling', 'mud']) {
+      // flat colour: a real picture, but painted from a small palette
+      assert.ok(seen[shot] >= 6 && seen[shot] <= 24, `${shot}: ${seen[shot]} colours`);
+    }
+    assert.equal(seen.whiteout, 2, 'the sunrise fills the frame with white, between the black bars');
+    assert.equal(seen.end, 1, 'and it ends on black');
+    await page.waitFor('__game().then((m) => m.game.stateT > 70)', 'the first second to pass');
+    await page.key('Enter');
+    await page.waitFor('__game().then((m) => m.game.state === "ending")', 'the final score');
+    noErrors();
+  },
+);
+
 // Run `body` with the page emulating a touch phone of the given size.
 async function onPhone(width, height, body) {
   await page.send('Emulation.setDeviceMetricsOverride', {
