@@ -11,6 +11,7 @@ export function mulberry32(a) {
   };
 }
 
+const hash2 = (n) => { const v = Math.sin(n * 91.7 + 13.3) * 24634.6345; return v - Math.floor(v); }; // fixed scatter, independent of any seed
 const env = (i, len, e = 24) => Math.max(0, Math.min(1, i / e, (len - 1 - i) / e));
 
 function noiseLine(rng, len, amp, step = 16) {
@@ -112,6 +113,29 @@ export function buildTerrain(stage, route = 'low') {
         slots(rng, len, s.count, 50).forEach((c) => hazards.push({ type: 'shooter', x: x0 + c }));
         break;
       case 'flare': decos.push({ type: 'flare', x: x0 + (len >> 1) }); break;
+      case 'town': {
+        // A street through a poor town: a level, packed-dirt road with only a couple of shallow ruts, so a new
+        // driver can find the throttle and watch the meter before the road turns bad. Everything is laid out
+        // by fixed rule, not from the stage's random sequence, so the country beyond is unchanged by it.
+        zones.push({ type: 'town', x0, x1: x0 + len });
+        dig(Math.round(len * 0.56), 18, 1.5); dig(Math.round(len * 0.83), 16, 2);
+        const ROW = ['hovel', 'shack', 'sign', 'stilt', 'laundry', 'cantina', 'stall', 'chapel', 'shack', 'laundry', 'hovel', 'stilt', 'shack', 'hovel'];
+        const HALF = { sign: 16, hovel: 13, shack: 16, stilt: 18, laundry: 16, cantina: 21, stall: 14, chapel: 15 }; // half-widths, world units
+        const FOLK = { cantina: [['man', -3], ['man', 15]], stall: [['woman', 2], ['hen', -17]], chapel: [['woman', 12], ['child', 17]], stilt: [['child', -8]], hovel: [['hen', 16]], shack: [['man', 19]] };
+        const folk = [];
+        let cx = 6;
+        for (let k = 0; cx < len - 50; k++) {
+          const kind = ROW[k % ROW.length], hw = HALF[kind], thin = cx > len * 0.7 ? 26 : 0; // the town peters out
+          cx += hw;
+          if (cx + hw > len - 20) break;
+          decos.push(kind === 'sign' ? { type: 'townsign', x: x0 + cx, label: s.name } : { type: 'building', kind, x: x0 + cx });
+          for (const [who, dx] of FOLK[kind] || []) if (hash2(k * 5.3 + dx) > 0.25) folk.push({ type: 'folk', kind: who, x: x0 + cx + dx });
+          cx += hw + 3 + Math.round(hash2(k * 2.9) * 7) + thin;
+        }
+        for (let px = 44; px < len - 30; px += 104) decos.push({ type: 'pole', x: x0 + px, next: px + 104 < len - 30 ? x0 + px + 104 : null });
+        decos.push(...folk);
+        break;
+      }
       default: throw new Error(`unknown segment type: ${s.type}`);
     }
     for (let i = 0; i < len; i++) hs.push(y + d[i]);

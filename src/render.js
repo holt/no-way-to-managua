@@ -4,6 +4,7 @@ import { GLYPHS } from './sprites.js';
 import { BASE_Y } from './terrain.js';
 import { gustAmp, shellPos, craterAt, debrisPos } from './hazards.js';
 import { sharedArt, themeArt, hash } from './art.js';
+import { townArt } from './townart.js';
 
 let ctx;
 let cv = null, K = 1; // K = real screen pixels per game pixel
@@ -144,12 +145,13 @@ function drawBackdrop(th, A, camX, camY, t, lightning) {
 // ---------- Ground ----------
 
 const surfCache = new WeakMap();
-function surfaceOf(terrain) { // per world unit: 0 dirt, 1 mud, 2 bridge, 3 crumbling
+function surfaceOf(terrain) { // per world unit: 0 dirt, 1 mud, 2 bridge, 3 crumbling, 4 town street
   let s = surfCache.get(terrain);
   if (!s) {
     s = new Uint8Array(terrain.length + 1);
     for (const z of terrain.zones) if (z.type === 'mud' || z.type === 'bridge') s.fill(z.type === 'mud' ? 1 : 2, z.x0, z.x1);
     for (const h of terrain.hazards) if (h.type === 'crumble') s.fill(3, h.x0, h.x1);
+    for (const z of terrain.zones) if (z.type === 'town') s.fill(4, z.x0, z.x1);
     surfCache.set(terrain, s);
   }
   return s;
@@ -213,6 +215,11 @@ function drawTerrain(w, th, A, camX, camY, t) {
       if ((wpx * 7 + (wpx >> 3) * 13) % 17 < 6) R(sx, gy + 1, 1, 1, C.b5);
       if (hash(wpx >> 3) > 0.6) R(sx, gy + 2, 1, 1, C.b6);
       if (hash(wpx * 0.77) > 0.9) R(sx, gy + 6, 1, 2 + hash(wpx) * 4, C.b2);
+    } else if (s === 4) { // town street: bare earth packed hard, wheel ruts, a little litter
+      R(sx, gy, 1, 4, C.b5); R(sx, gy, 1, 1, C.b6); R(sx, gy + 4, 1, 1, C.b3);
+      if (hash(wpx * 0.91) > 0.82) R(sx, gy + 1, 1, 1, C.b7);
+      if ((wpx >> 1) % 23 < 9 && hash(wpx >> 1) > 0.4) R(sx, gy + 2, 1, 1, C.b4);
+      if (hash(wpx * 4.7) > 0.985) R(sx, gy - 1, 1, 1, hash(wpx) > 0.5 ? C.g5 : C.b8);
     } else if (s === 3) { // crumbling ledge
       R(sx, gy, 1, 5, C.b7); R(sx, gy, 1, 1, C.b8); R(sx, gy + 5, 1, 1, C.b4);
       if (hash((wpx >> 1) * 3.3) > 0.78) R(sx, gy + 1, 1, 2 + hash(wpx) * 5, C.b3);
@@ -278,6 +285,42 @@ function drawDecos(w, th, camX, camY, t, wellOut) {
         }
         if (log) { R(sx - rx * 0.5, base - ry + 1, rx * 0.5, 1, C.n5); R(sx - rx * 0.3, base - ry, rx * 0.25, 1, C.n6); }
         else { R(sx - 1, base - ry * 0.5 - 1, 3, 3, C.black); for (let a = 0; a < 6; a++) R(sx + Math.cos(a * 1.047) * rx * 0.82, base - ry * 0.5 + Math.sin(a * 1.047) * ry * 0.41, 1, 1, C.g1); }
+        break;
+      }
+      case 'building': {
+        const im = townArt()[d.kind];
+        img(im, sx - im.width / 2, gy - im.height + 1);
+        break;
+      }
+      case 'folk': {
+        const im = townArt()[d.kind];
+        // they turn out to watch the trucks go: a small shuffle as it passes, otherwise still
+        const near = Math.abs(w.truck.x - d.x) < 40 && d.kind !== 'hen' ? (t >> 4) & 1 : 0;
+        const peck = d.kind === 'hen' && (t + d.x * 7) % 90 < 12 ? 1 : 0;
+        img(im, sx - 4, gy - im.height + 1 - near + peck);
+        break;
+      }
+      case 'pole': { // a line of leaning poles carrying one slack wire out of town
+        const lean = Math.round((hash(d.x) - 0.5) * 6), top = gy - 78;
+        for (let y = 0; y < 80; y++) { const x = sx + Math.round((lean * (80 - y)) / 80); R(x - 1, top + y, 3, 1, C.black); R(x, top + y, 1, 1, y % 9 === 0 ? C.b3 : C.b5); }
+        R(sx + lean - 6, top + 5, 13, 3, C.black); R(sx + lean - 5, top + 6, 11, 1, C.b5);
+        R(sx + lean - 5, top + 3, 2, 3, C.g5); R(sx + lean + 4, top + 3, 2, 3, C.g5);
+        if (d.next != null) {
+          const nx = Math.round(d.next * S - camX) + Math.round((hash(d.next) - 0.5) * 6) - 5, x0 = sx + lean + 5, ny = Math.round(w.groundY(d.next) * S - camY) - 78;
+          for (let x = Math.max(0, x0); x <= Math.min(W, nx); x++) {
+            const u = (x - x0) / (nx - x0);
+            R(x, top + 4 + (ny - top) * u + 26 * u * (1 - u) * 4 * 0.5, 1, 1, C.black);
+          }
+        }
+        break;
+      }
+      case 'townsign': {
+        const wd = textW(d.label) + 12, lx = sx - (wd >> 1); // centred on its spot in the row
+        for (const o of [4, wd - 7]) { R(lx + o - 1, gy - 44, 4, 46, C.black); R(lx + o, gy - 43, 2, 44, C.b4); R(lx + o, gy - 43, 1, 44, C.b6); }
+        R(lx - 1, gy - 47, wd + 2, 17, C.black); R(lx, gy - 46, wd, 15, C.b7); R(lx, gy - 46, wd, 1, C.b8); R(lx, gy - 33, wd, 2, C.b5);
+        R(lx + 3, gy - 40, 2, 1, C.b4); R(lx + wd - 9, gy - 36, 5, 1, C.b5); // weathering
+        text(d.label, lx + 6, gy - 42, C.b2);
+        R(lx + 1, gy - 45, 1, 1, C.g3); R(lx + wd - 2, gy - 45, 1, 1, C.g3);
         break;
       }
       case 'sign':

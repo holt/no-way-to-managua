@@ -43,7 +43,7 @@ Touch devices get on-screen buttons.
 
 ## Stages
 
-1. **Mud Flats** - potholes, washboard and mud that saps your speed.
+1. **Mud Flats** - you set out from the poor town of Porvenir along a quiet street, a few moments to get the feel of the truck. Then potholes, washboard and mud that saps your speed.
 2. **Cliff Road** - falling rock (watch for the shadow) and pale road that crumbles if you linger.
 3. **Storm Crossing** - plank bridges that buck in the wind. Stop or creep through gusts, which hit the load hard at speed; take pale planks at a run, because they snap under a slow wheel.
 4. **Slide Zone** - logs and debris, and a fork: the long ledge under loose rock with a crumbling edge, or the short road through the rough.
@@ -66,6 +66,7 @@ by the MIT licence on the game's code, and may not be redistributed on their own
 - `src/stages.js` - declarative stage data (segments, timers); `src/themes.js` - per-stage art direction.
 - `src/art.js` - every image is painted procedurally at load: truck, wheels, props, skies, scenery strips, ground texture.
 - `src/titleart.js` - the title screen painting.
+- `src/townart.js` - the town of Porvenir at the start of stage 1: shacks, cantina, chapel, townsfolk.
 - `src/render.js`, `hud.js`, `sprites.js` (font) - 480x270 canvas renderer, scaled by whole numbers.
 - `src/audio.js` - WebAudio chip synth and sequencer for sound effects and fallback music; plays the recorded tracks in `music/` when present.
 - `src/config.js` - title, palette and physics tuning.

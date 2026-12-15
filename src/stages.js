@@ -14,14 +14,16 @@ const mud = (len) => ({ type: 'mud', len });
 const bridge = (len, gaps, weak) => ({ type: 'bridge', len, gaps, weak });
 const flare = (len) => ({ type: 'flare', len });
 const ambush = (len, count, period) => ({ type: 'ambush', len, count, period });
+const town = (len, name) => ({ type: 'town', len, name });
 
 export const STAGES = [
   {
-    name: 'MUD FLATS', seed: 11, time: 65, music: ['drive', 0],
-    hint: ['EASY ON THE THROTTLE.', 'EVERY JOLT WAKES THE NITRO.'],
+    name: 'MUD FLATS', seed: 11, time: 75, music: ['drive', 0],
+    hint: ['YOU ARE LEAVING PORVENIR.', 'EASY ON THE THROTTLE.', 'EVERY JOLT WAKES THE NITRO.'],
     theme: THEMES.jungle,
     segments: [
-      flat(140), bumps(200, 2, 48), mud(160), potholes(260, 4, 3, 14), rough(240, 3.25), mud(140),
+      // The run starts in town: a quiet street to learn the truck on before the road turns to mud.
+      town(540, 'PORVENIR'), flat(60), bumps(200, 2, 48), mud(160), potholes(260, 4, 3, 14), rough(240, 3.25), mud(140),
       bumps(220, 3, 40), potholes(240, 5, 4, 12), hill(160, 16), hill(160, -16),
       rough(200, 3), mud(120), potholes(140, 3, 4, 12), flat(220),
     ],
