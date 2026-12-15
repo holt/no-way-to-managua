@@ -61,8 +61,11 @@ test('the MUTE touch button toggles mute, once per tap however long it is held',
   assert.equal(isMuted(), false);
   dom.touch('mute', 'pointerdown'); dom.frames(30); dom.touch('mute', 'pointerup');
   assert.equal(isMuted(), true);
+  assert.equal(dom.button('mute').attrs['aria-pressed'], 'true', 'the button shows it is on');
+  assert.equal(dom.button('throttle').attrs['aria-pressed'], undefined, 'and only that button');
   dom.touch('mute', 'pointerdown'); dom.frames(2); dom.touch('mute', 'pointerup');
   assert.equal(isMuted(), false);
+  assert.equal(dom.button('mute').attrs['aria-pressed'], 'false');
 });
 
 test('a practice run scores on screen but never saves a high score', () => {

@@ -62,6 +62,13 @@ export function drawPlayBanners(g) {
   }
 }
 
+// Shown on every screen while the sound is muted, tucked under the right-hand end of the status bar.
+export function drawMuted() {
+  const str = 'MUTED', tw = textW(str), x = W - 8 - tw, y = HUD_H + 5;
+  R(x - 4, y - 3, tw + 8, 13, C.black); R(x - 3, y - 2, tw + 6, 11, C.dred);
+  text(str, x, y, C.yellow);
+}
+
 export function drawCard(lines, y0 = 96) {
   const h = lines.length * 13 + 16, wd = Math.max(...lines.map(([s]) => textW(s))) + 32, x = Math.round((W - wd) / 2);
   R(x + 3, y0 + 3, wd, h, 'rgba(10,10,18,0.5)');

@@ -5,7 +5,7 @@ export function install({ search = '', touchKeys = [], stored = null } = {}) {
   let raf = null, now = 0;
   const ctxStub = new Proxy({}, { get: (t, k) => (k in t ? t[k] : () => {}), set: (t, k, v) => ((t[k] = v), true) });
   const mkCanvas = () => ({ width: 0, height: 0, style: {}, getContext: () => ctxStub });
-  const buttons = touchKeys.map((key) => ({ dataset: { key }, on: {}, addEventListener(n, f) { this.on[n] = f; } }));
+  const buttons = touchKeys.map((key) => ({ dataset: { key }, on: {}, attrs: {}, addEventListener(n, f) { this.on[n] = f; }, setAttribute(k, v) { this.attrs[k] = v; } }));
   const root = { requestFullscreen() { document.fullscreenElement = root; return Promise.resolve(); } };
   globalThis.document = { documentElement: root, fullscreenElement: null, exitFullscreen() { document.fullscreenElement = null; return Promise.resolve(); }, hidden: false, getElementById: mkCanvas, createElement: mkCanvas, querySelectorAll: () => buttons, addEventListener: (n, f) => (docHandlers[n] ||= []).push(f) };
   globalThis.window = { innerWidth: 800, innerHeight: 600, location: { search }, addEventListener: (n, f) => (handlers[n] ||= []).push(f) };
@@ -18,5 +18,6 @@ export function install({ search = '', touchKeys = [], stored = null } = {}) {
   const tap = (code) => { key('keydown', code); frames(2); key('keyup', code); };
   const touch = (name, type) => buttons.find((b) => b.dataset.key === name).on[type]({ preventDefault() {} });
   const hide = (hidden) => { document.hidden = hidden; (docHandlers.visibilitychange || []).forEach((f) => f()); }; // switch tab away / back
-  return { frames, key, event, tap, touch, hide, storage };
+  const button = (name) => buttons.find((b) => b.dataset.key === name);
+  return { frames, key, event, tap, touch, button, hide, storage };
 }

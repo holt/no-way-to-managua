@@ -14,7 +14,17 @@
     pointer-events: auto; width: 60px; height: 64px; padding: 0; font: bold 14px monospace; color: #fcfcfc;
     background: rgba(60, 60, 68, .7); border: 2px solid #bcbcc4; border-radius: 0; user-select: none; -webkit-user-select: none;
   }
+  #touch button[aria-pressed="true"] { color: #0a0a12; background: rgba(252, 216, 56, .85); border-color: #fff2a0; } /* MUTE while muted */
   @media (pointer: coarse) { #touch { display: flex; } }
+  /* Held upright there is no room for nine buttons in a row: the small ones go in a row above three wide driving buttons. */
+  @media (pointer: coarse) and (orientation: portrait) {
+    #touch { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+    #touch div { display: contents; }
+    #touch button { width: auto; height: 52px; grid-row: 1; font-size: 12px; }
+    #touch button[data-key="brake"] { grid-row: 2; grid-column: 1 / span 2; height: 64px; font-size: 14px; }
+    #touch button[data-key="handbrake"] { grid-row: 2; grid-column: 3 / span 2; height: 64px; font-size: 14px; }
+    #touch button[data-key="throttle"] { grid-row: 2; grid-column: 5 / span 2; height: 64px; font-size: 14px; }
+  }
 </style>
 </head>
 <body>

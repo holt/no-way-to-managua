@@ -99,6 +99,29 @@ test('the first key press unlocks audio, and M mutes and unmutes the master volu
   noErrors();
 });
 
+test('a MUTED label is on screen while muted, on the title screen and while driving, and gone otherwise', opts, async () => {
+  await load();
+  // Count the label's yellow lettering in the corner where it is drawn, in game pixels whatever the canvas scale.
+  const lettering = () => page.evaluate(`(() => {
+    const c = document.getElementById('game'), k = c.width / 480;
+    const d = c.getContext('2d').getImageData(436 * k, 28 * k, 44 * k, 14 * k).data;
+    let n = 0;
+    for (let i = 0; i < d.length; i += 4) if (d[i] === 0xfc && d[i + 1] === 0xd8 && d[i + 2] === 0x38) n++;
+    return n / (k * k);
+  })()`);
+  const settle = () => sleep(150); // a few frames, so the canvas has been redrawn
+  for (const where of ['title', 'play']) {
+    if (where === 'play') await startDriving();
+    await settle();
+    assert.ok(await lettering() < 12, `${where}: no label before muting`);
+    await page.key('KeyM'); await settle();
+    assert.ok(await lettering() > 40, `${where}: label shown while muted`);
+    await page.key('KeyM'); await settle();
+    assert.ok(await lettering() < 12, `${where}: label gone after unmuting`);
+  }
+  noErrors();
+});
+
 test('hiding the tab silences the game and pauses the run; showing it restores sound but stays paused', opts, async () => {
   await load();
   await startDriving();
@@ -148,26 +171,56 @@ test('recorded music plays, and only one decoded track is kept however many stag
   noErrors();
 });
 
-test('on a phone-sized touch screen the buttons fit side by side, and tapping MUTE mutes', opts, async () => {
-  await page.send('Emulation.setDeviceMetricsOverride', { width: 640, height: 360, deviceScaleFactor: 2, mobile: true });
+// Run `body` with the page emulating a touch phone of the given size.
+async function onPhone(width, height, body) {
+  await page.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 2, mobile: true, screenOrientation: width < height ? { type: 'portraitPrimary', angle: 0 } : { type: 'landscapePrimary', angle: 90 } });
   await page.send('Emulation.setTouchEmulationEnabled', { enabled: true });
-  try {
-    await load();
-    const boxes = await page.evaluate(`[...document.querySelectorAll('#touch button')].filter((b) => b.offsetParent).map((b) => { const r = b.getBoundingClientRect(); return { key: b.dataset.key, left: r.left, right: r.right, top: r.top, bottom: r.bottom }; })`);
-    assert.deepEqual(boxes.map((b) => b.key), ['brake', 'handbrake', 'quit', 'fullscreen', 'mute', 'up', 'down', 'start', 'throttle']);
-    boxes.forEach((b, i) => {
-      assert.ok(b.left >= 0 && b.right <= 640 && b.bottom <= 360, `${b.key} is on screen`);
-      if (i) assert.ok(b.left >= boxes[i - 1].right, `${b.key} does not overlap ${boxes[i - 1].key}`);
-    });
-    const mute = boxes.find((b) => b.key === 'mute'), at = { x: (mute.left + mute.right) / 2, y: (mute.top + mute.bottom) / 2 };
-    const tap = async () => { await page.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at] }); await sleep(100); await page.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); };
-    await tap();
-    await page.waitFor('__gains[0].gain.value === 0', 'mute by touch');
-    await tap();
-    await page.waitFor('__gains[0].gain.value === 0.5', 'unmute by touch');
-    noErrors();
-  } finally {
+  try { await load(); await body(); noErrors(); } finally {
     await page.send('Emulation.setTouchEmulationEnabled', { enabled: false });
     await page.send('Emulation.clearDeviceMetricsOverride');
   }
-});
+}
+const rectOf = (sel) => `(() => { const r = document.querySelector('${sel}').getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom }; })()`;
+const touchButtons = () => page.evaluate(`[...document.querySelectorAll('#touch button')].filter((b) => b.offsetParent).map((b) => { const r = b.getBoundingClientRect(); return { key: b.dataset.key, left: r.left, right: r.right, top: r.top, bottom: r.bottom }; })`);
+const overlap = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+const ALL_KEYS = ['brake', 'fullscreen', 'handbrake', 'mute', 'down', 'quit', 'start', 'throttle', 'up'].sort();
+function assertLaidOut(boxes, width, height) {
+  assert.deepEqual(boxes.map((b) => b.key).sort(), ALL_KEYS);
+  for (const b of boxes) {
+    assert.ok(b.left >= 0 && b.right <= width && b.top >= 0 && b.bottom <= height, `${b.key} is on screen`);
+    assert.ok(b.right - b.left >= 44 && b.bottom - b.top >= 44, `${b.key} is big enough to tap`);
+    for (const o of boxes) if (o !== b) assert.ok(!overlap(b, o), `${b.key} does not overlap ${o.key}`);
+  }
+}
+const tapButton = async (b) => {
+  await page.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: (b.left + b.right) / 2, y: (b.top + b.bottom) / 2 }] });
+  await sleep(100);
+  await page.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+};
+
+test('on a phone held sideways the buttons fit in one row, and tapping MUTE mutes and lights the button', opts, () => onPhone(640, 360, async () => {
+  const boxes = await touchButtons();
+  assertLaidOut(boxes, 640, 360);
+  assert.equal(new Set(boxes.map((b) => b.top)).size, 1, 'one row');
+  const mute = boxes.find((b) => b.key === 'mute'), pressed = () => page.evaluate(`document.querySelector('[data-key="mute"]').getAttribute('aria-pressed')`);
+  await tapButton(mute);
+  await page.waitFor('__gains[0].gain.value === 0', 'mute by touch');
+  assert.equal(await pressed(), 'true');
+  await tapButton(mute);
+  await page.waitFor('__gains[0].gain.value === 0.5', 'unmute by touch');
+  assert.equal(await pressed(), 'false');
+}));
+
+for (const [width, height] of [[390, 844], [360, 640]]) {
+  test(`on a ${width}x${height} phone held upright the buttons fit in two rows, clear of the game`, opts, () => onPhone(width, height, async () => {
+    const boxes = await touchButtons(), canvas = await page.evaluate(rectOf('#game'));
+    assertLaidOut(boxes, width, height);
+    assert.equal(new Set(boxes.map((b) => b.top)).size, 2, 'two rows');
+    for (const b of boxes) assert.ok(!overlap(b, canvas), `${b.key} does not cover the game`);
+    const drive = boxes.filter((b) => ['brake', 'handbrake', 'throttle'].includes(b.key));
+    assert.ok(drive.every((b) => b.right - b.left >= 100 && b.top === drive[0].top && b.top > boxes.find((o) => o.key === 'mute').top), 'the three driving buttons are wide and on the bottom row');
+    // and the game is still playable from them
+    await tapButton(boxes.find((b) => b.key === 'start'));
+    await page.waitFor('__game().then((m) => m.game.state === "select")', 'GO to leave the title screen');
+  }));
+}

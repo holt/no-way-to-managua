@@ -3,9 +3,9 @@ import { W, H, S, VIEW_W, GROUND_SY, PAL, LIVES, TUNE, TRUCKS, TRUCK_IDS } from 
 import { STAGES } from './stages.js';
 import { createWorld, stepWorld, setRoute } from './world.js';
 import { initRender, setScale, drawWorld, drawBoom, art } from './render.js';
-import { drawHUD, drawPlayBanners, drawCard, drawTitle, drawSelect, setHudContext } from './hud.js';
+import { drawHUD, drawPlayBanners, drawCard, drawTitle, drawSelect, drawMuted, setHudContext } from './hud.js';
 import { initInput, held, pressed, endFrame } from './input.js';
-import { initAudio, unlockAudio, sfx, setEngine, playMusic, preloadMusic, stopMusic, toggleMute, suspendAudio, resumeAudio } from './audio.js';
+import { initAudio, unlockAudio, sfx, setEngine, playMusic, preloadMusic, stopMusic, toggleMute, isMuted, suspendAudio, resumeAudio } from './audio.js';
 
 const canvas = document.getElementById('game');
 const ctx = initRender(canvas);
@@ -150,7 +150,10 @@ function play() {
 function update() {
   const g = game;
   g.t++; g.stateT++;
-  if (pressed('mute')) toggleMute();
+  if (pressed('mute')) {
+    const muted = toggleMute();
+    for (const el of document.querySelectorAll('[data-key="mute"]')) if (el.dataset.key === 'mute') el.setAttribute?.('aria-pressed', String(muted)); // the touch button lights up
+  }
   g.shake *= 0.88;
   if (g.flash > 0) g.flash--;
   const go = pressed('start'), esc = pressed('quit');
@@ -202,6 +205,11 @@ function update() {
 }
 
 function draw() {
+  drawScreen();
+  if (isMuted()) drawMuted(); // over everything, on every screen
+}
+
+function drawScreen() {
   const g = game, w = g.world;
   if (g.state === 'title') { drawTitle(g); return; }
   if (g.state === 'select') { drawSelect(g); return; }
