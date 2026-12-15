@@ -1,5 +1,8 @@
 # No Way to Managua
 
+<img width="1716" height="1098" alt="image" src="https://github.com/user-attachments/assets/5880b8fe-01da-4455-81e7-46879a27cd5a" />
+
+
 An original pixel-art side-scrolling arcade game. The well is burning, and the only thing that can
 snuff it is a truckload of unstable nitro. Drive it there across six stages of very bad road.
 
