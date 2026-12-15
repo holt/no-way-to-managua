@@ -1,5 +1,7 @@
 # No Way to Managua
 
+**[Play it in your browser](https://holt.github.io/no-way-to-managua/)**
+
 <img width="1716" height="1098" alt="image" src="https://github.com/user-attachments/assets/5880b8fe-01da-4455-81e7-46879a27cd5a" />
 
 
