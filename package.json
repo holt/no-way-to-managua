@@ -2,6 +2,7 @@
   "name": "no-way-to-managua",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "start": "python3 serve.py 8080",

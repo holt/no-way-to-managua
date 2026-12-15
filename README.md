@@ -54,6 +54,10 @@ Each screen plays a built-in chiptune unless a recorded track is present. To use
 in `music/` named for where it should play: `title`, or `level1` to `level6`, as `.ogg` or `.mp3`
 (for example `music/level3.ogg`). OGG loops more cleanly than MP3. Missing files fall back to the chiptune.
 
+The recorded tracks in `music/` are by [AtlasAudio](https://pixabay.com/users/atlasaudio-54514918/) on Pixabay,
+used under the [Pixabay Content License](https://pixabay.com/service/license-summary/). They are not covered
+by the MIT licence on the game's code, and may not be redistributed on their own.
+
 ## Code
 
 - `src/terrain.js`, `truck.js`, `cargo.js`, `hazards.js`, `world.js` - pure simulation, no DOM.
@@ -72,3 +76,8 @@ npm test
 
 Unit tests for the simulation, headless playthroughs of every stage (a careful scripted driver must
 finish in time; flooring it must explode), and a smoke test that runs the real game loop against a stub DOM.
+
+## Licence
+
+The code is released under the [MIT License](LICENSE). The recorded music in `music/` is not: see
+[Music](#music) for its terms.
