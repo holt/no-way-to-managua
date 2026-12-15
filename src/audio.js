@@ -31,7 +31,7 @@ export function unlockAudio() {
   if (ac && ac.state === 'suspended') ac.resume();
 }
 export const audioLocked = () => !ac || ac.state !== 'running';
-export const musicState = () => ({ context: ac ? ac.state : 'none', track: wanted, playing: !!source, synth: !!timer });
+export const musicState = () => ({ context: ac ? ac.state : 'none', track: wanted, playing: !!source, synth: !!timer, decoded: [...tracks.keys()] });
 
 export function initAudio() {
   if (ac || typeof window === 'undefined') return;
@@ -112,10 +112,14 @@ function startSynth(name, tr = 0) {
 // Recorded music. Drop a file at music/<track>.ogg or .mp3 (title, level1 ... level6) and it is used
 // in place of the built-in chiptune for that screen; anything missing falls back to the synth.
 const MUSIC_VOLUME = 0.7;
+// Only the most recently requested track is kept decoded. A decoded track is raw audio, some 50 MB for a
+// couple of minutes, so holding on to every one heard would cost hundreds of megabytes over a full run.
+// Retrying a stage reuses its track; going anywhere else lets the old one go and decodes the new.
 const tracks = new Map(); // track name -> Promise<AudioBuffer | null>
 let musicGain = null, source = null, wanted = null;
 
 function loadTrack(name) {
+  for (const other of tracks.keys()) if (other !== name) tracks.delete(other);
   if (!tracks.has(name)) tracks.set(name, (async () => {
     for (const ext of ['ogg', 'mp3']) {
       try {
