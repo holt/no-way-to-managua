@@ -8,8 +8,8 @@ Crawl too slowly and the clock runs out. You have three trucks.
 
 Pick your truck before each run:
 
-- **Wasp** - faster, quicker off the line, but stiff: more of every bump reaches the load.
-- **Ox** - a little slower, stops shorter, and soaks up rough road.
+- **Warlock** - faster, quicker off the line, but stiff: more of every bump reaches the load.
+- **Revenant** - a little slower, stops shorter, and soaks up rough road.
 
 ## Run
 
@@ -19,7 +19,7 @@ No build step and no dependencies. ES modules need a web server, so:
 npm start        # python3 serve.py 8080 (static files, never cached)
 ```
 
-Then open <http://localhost:8080>. Add `?stage=3` (1-6) to practise a stage, and `&truck=wasp` or `&truck=ox` to pick the truck for it.
+Then open <http://localhost:8080>. Add `?stage=3` (1-6) to practise a stage, and `&truck=wasp` (Warlock) or `&truck=ox` (Revenant) to pick the truck for it.
 
 ## Controls
 

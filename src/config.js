@@ -58,12 +58,12 @@ export const TUNE = {
 // stats are 1-5 pips for the selection screen.
 export const TRUCKS = {
   wasp: {
-    id: 'wasp', name: 'WASP', blurb: 'QUICK OFF THE LINE. RATTLES.',
+    id: 'wasp', name: 'WARLOCK', blurb: 'QUICK OFF THE LINE. RATTLES.',
     ACCEL: 0.036, MAXV: 2.7, BRAKE: 0.034, HBRAKE: 0.11, SKID: 0.05, JOLT: 1.2,
     stats: { SPEED: 5, PICKUP: 4, BRAKES: 2, SPRINGS: 2 },
   },
   ox: {
-    id: 'ox', name: 'OX', blurb: 'SLOWER. SOAKS UP THE ROAD.',
+    id: 'ox', name: 'REVENANT', blurb: 'SLOWER. SOAKS UP THE ROAD.',
     ACCEL: 0.027, MAXV: 2.2, BRAKE: 0.05, HBRAKE: 0.14, SKID: 0.075, JOLT: 0.85,
     stats: { SPEED: 3, PICKUP: 3, BRAKES: 4, SPRINGS: 4 },
   },
