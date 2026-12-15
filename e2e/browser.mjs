@@ -330,6 +330,16 @@ test('on a phone held sideways the buttons fit in one row, and tapping MUTE mute
   }),
 );
 
+test('on a phone held sideways the game fills the height of the screen', opts, () =>
+  onPhone(915, 412, async () => {
+    const canvas = await page.evaluate(rectOf('#game'));
+    assert.ok(canvas.bottom - canvas.top >= 412 * 0.92, `the game is ${canvas.bottom - canvas.top} of 412 pixels tall`);
+    assert.ok(canvas.top >= 0 && canvas.bottom <= 412 && canvas.left >= 0 && canvas.right <= 915, 'and all on screen');
+    const backing = await page.evaluate('document.getElementById("game").width');
+    assert.ok(backing >= (canvas.right - canvas.left) * 2, "drawn at the screen's own resolution, not stretched up");
+  }),
+);
+
 for (const [width, height] of [
   [390, 844],
   [360, 640],

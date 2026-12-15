@@ -305,12 +305,27 @@ function drawScreen() {
   drawStateOverlay(g);
 }
 
+// How big to show the game, as a multiple of its 480x270. Returns [scale in CSS pixels, whether that lands
+// each game pixel on a whole number of screen pixels].
+//   On an ordinary screen: the largest whole number that fits, so every pixel is a crisp square.
+//   On a dense screen (a phone, a retina display): whole *screen* pixels are enough for that, which allows
+//   in-between sizes. If even the best of those would leave the game well short of filling the window, as on
+//   a phone held sideways, fill the window exactly instead: at that density the unevenness cannot be seen.
+export function chooseScale(width, height, dpr = 1) {
+  const fill = Math.min(width / W, height / H);
+  if (fill < 1) return [fill, false];
+  if (dpr <= 1) return [Math.floor(fill), true];
+  const snapped = Math.floor(fill * dpr + 1e-6) / dpr;
+  return snapped >= fill * 0.92 ? [snapped, true] : [fill, false];
+}
+
 function fit() {
-  const fitS = Math.min(window.innerWidth / W, window.innerHeight / H);
-  const s = fitS >= 1 ? Math.floor(fitS) : fitS; // whole-number scale whenever the window allows it
+  const dpr = window.devicePixelRatio || 1,
+    [s, crisp] = chooseScale(window.innerWidth, window.innerHeight, dpr);
   canvas.style.width = `${W * s}px`;
   canvas.style.height = `${H * s}px`;
-  setScale(Math.min(8, s * (window.devicePixelRatio || 1))); // back the canvas at real screen resolution
+  canvas.style.imageRendering = crisp ? '' : 'auto'; // an in-between size is smoothed, not left ragged
+  setScale(Math.min(8, Math.ceil(s * dpr - 1e-6))); // back the canvas at real screen resolution, or just over
 }
 window.addEventListener('resize', fit);
 fit();
