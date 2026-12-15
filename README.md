@@ -32,8 +32,8 @@ Then open <http://localhost:8080>. Add `?stage=3` (1-6) to practise a stage, and
 
 | Key | Action |
 | --- | --- |
-| `→` / `D` | Throttle. Ease off to slow down gently (engine braking) |
-| `←` / `A` | Reverse. Fine from a crawl; at speed it stops you hard and throws the load worst of all |
+| `→` / `D` / `W` | Throttle. Ease off to slow down gently (engine braking) |
+| `←` / `A` / `Q` | Reverse. Fine from a crawl; at speed it stops you hard and throws the load worst of all |
 | `Space` | Handbrake. Holds on slopes; at speed it skids and throws the load |
 | `↑` / `↓` | Choose the road at a fork |
 | `Enter` / `P` | Start, pause |

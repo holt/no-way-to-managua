@@ -2,11 +2,12 @@
 const MAP = {
   ArrowRight: 'throttle',
   KeyD: 'throttle',
+  KeyW: 'throttle',
   ArrowLeft: 'brake',
   KeyA: 'brake',
+  KeyQ: 'brake',
   Space: 'handbrake',
   ArrowUp: 'up',
-  KeyW: 'up',
   ArrowDown: 'down',
   KeyS: 'down',
   Enter: 'start',
