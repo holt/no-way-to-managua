@@ -5,7 +5,7 @@ import { createWorld, stepWorld, setRoute } from './world.js';
 import { initRender, setScale, drawWorld, drawBoom, art } from './render.js';
 import { drawHUD, drawPlayBanners, drawCard, drawTitle, drawSelect, setHudContext } from './hud.js';
 import { initInput, held, pressed, endFrame } from './input.js';
-import { initAudio, unlockAudio, sfx, setEngine, playMusic, preloadMusic, stopMusic, toggleMute } from './audio.js';
+import { initAudio, unlockAudio, sfx, setEngine, playMusic, preloadMusic, stopMusic, toggleMute, suspendAudio, resumeAudio } from './audio.js';
 
 const canvas = document.getElementById('game');
 const ctx = initRender(canvas);
@@ -255,6 +255,14 @@ window.addEventListener('resize', fit);
 fit();
 
 initInput(unlockAudio);
+// Switching to another tab (or minimising the window) silences the game and pauses a run in progress.
+// Coming back restores the sound; the run waits on the pause card until the player resumes it.
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    if (game.state === 'play') { setEngine(0, false); setState('paused'); }
+    suspendAudio();
+  } else resumeAudio();
+});
 initAudio();                      // created up front; it stays silent until the first key or click
 playMusic('title', ['title', 0]); // loads and queues now, so it is ready the moment audio unlocks
 

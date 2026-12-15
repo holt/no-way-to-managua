@@ -161,6 +161,18 @@ export function stopMusic() {
   if (source) { try { source.stop(); } catch { /* already stopped */ } source.disconnect(); source = null; }
 }
 
+// A hidden tab goes silent: the whole context is suspended, so music holds its place and picks up where it
+// left off. This is separate from the player's own mute, which is untouched.
+let heldForHidden = false;
+export function suspendAudio() {
+  if (!ac || ac.state !== 'running') return; // never unlocked: nothing is sounding
+  heldForHidden = true; ac.suspend();
+}
+export function resumeAudio() {
+  if (!heldForHidden) return;
+  heldForHidden = false; ac.resume();
+}
+
 export const isMuted = () => muted;
 
 export function toggleMute() {
