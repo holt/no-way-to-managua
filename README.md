@@ -8,6 +8,8 @@
 An original pixel-art side-scrolling arcade game. The well is burning, and the only thing that can
 snuff it is a truckload of unstable nitro. Drive it there across six stages of very bad road.
 
+Loosely inspired by William Friedkin's 1977 film *Sorcerer*.
+
 Every jolt raises the **NITRO** meter; smooth driving lets it bleed off. Fill it and the load goes up.
 Crawl too slowly and the clock runs out. You have three trucks.
 
