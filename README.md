@@ -109,7 +109,7 @@ npm run format:check
 ```
 
 The code is formatted with Prettier, fetched by `npx` when you run these; it is not a dependency of the game.
-A unit test keeps every line within 120 columns.
+CI runs the format check, and a unit test keeps every line within 120 columns.
 
 ## Licence
 
