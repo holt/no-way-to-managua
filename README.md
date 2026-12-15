@@ -66,10 +66,13 @@ by the MIT licence on the game's code, and may not be redistributed on their own
 
 - `src/terrain.js`, `truck.js`, `cargo.js`, `hazards.js`, `world.js` - pure simulation, no DOM.
 - `src/stages.js` - declarative stage data (segments, timers). Each segment has its own random seed, so retuning one stretch of road never reshuffles another; `src/themes.js` - per-stage art direction.
-- `src/art.js` - every image is painted procedurally at load: truck, wheels, props, skies, scenery strips, ground texture.
+- `src/art.js` - every image is painted procedurally at load. It hands out the finished sets; the painting is in `src/art/`: `paint.js` (primitives), `objects.js` (trucks, wheels, crates), `plants.js` (trees, rock, ironwork), `scenery.js` (skies, parallax strips, ground texture, props).
 - `src/titleart.js` - the title screen painting.
 - `src/townart.js` - the town of Porvenir at the start of stage 1: shacks, cantina, chapel, townsfolk.
-- `src/render.js`, `hud.js`, `sprites.js` (font) - 480x270 canvas renderer, scaled by whole numbers.
+- `src/render.js` - composes each 480x270 frame, scaled by whole numbers. Each layer is drawn in `src/render/`: `canvas.js` (primitives, text), `backdrop.js` (sky, scenery, weather, darkness), `ground.js`, `scenery.js` (roadside objects), `hazards.js`, `truck.js`, `effects.js` (fire, smoke, the explosion).
+- `src/hud.js` - status bar, banners, cards, title and truck-select screens; `src/sprites.js` - the font.
+- `src/feedback.js` - particles, screen shake and sound effects in answer to what the simulation reports.
+- `src/main.js` - boot, the fixed-timestep loop and the game's state machine.
 - `src/audio.js` - WebAudio chip synth and sequencer for sound effects and fallback music; plays the recorded tracks in `music/` when present.
 - `src/config.js` - title, palette and physics tuning.
 
@@ -91,6 +94,14 @@ canvas, audio unlock and mute, silence and pause when the tab is hidden, fullscr
 touch controls on a phone-sized screen. It needs Chrome or Chromium installed (set `CHROME_PATH` if it is
 somewhere unusual) and nothing else: `e2e/chrome.mjs` drives the browser directly, with no dependencies.
 Both suites run in CI.
+
+```sh
+npm run pixels save     # before changing any drawing code
+npm run pixels check    # after: lists anything that now looks different
+```
+
+A refactoring aid, not a CI test: it fingerprints every painted image and several hundred frames in headless
+Chrome, so a change meant to leave the picture alone can be shown to have done so.
 
 ## Licence
 
