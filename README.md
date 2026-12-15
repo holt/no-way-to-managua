@@ -65,7 +65,7 @@ by the MIT licence on the game's code, and may not be redistributed on their own
 ## Code
 
 - `src/terrain.js`, `truck.js`, `cargo.js`, `hazards.js`, `world.js` - pure simulation, no DOM.
-- `src/stages.js` - declarative stage data (segments, timers); `src/themes.js` - per-stage art direction.
+- `src/stages.js` - declarative stage data (segments, timers). Each segment has its own random seed, so retuning one stretch of road never reshuffles another; `src/themes.js` - per-stage art direction.
 - `src/art.js` - every image is painted procedurally at load: truck, wheels, props, skies, scenery strips, ground texture.
 - `src/titleart.js` - the title screen painting.
 - `src/townart.js` - the town of Porvenir at the start of stage 1: shacks, cantina, chapel, townsfolk.

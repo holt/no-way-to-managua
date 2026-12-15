@@ -30,8 +30,16 @@ function slots(rng, len, count, margin = 20) {
   return Array.from({ length: count }, (_, k) => Math.round(margin + span * (k + 0.3 + 0.4 * rng())));
 }
 
+// The seed for a segment that was not given one: worked out from the stage, the segment's own settings, and how
+// many identical segments came before it. Nothing about its neighbours goes in, so they cannot disturb it.
+function derivedSeed(stage, s, nth) {
+  const { seed: _unused, ...settings } = s;
+  let h = 0x811c9dc5;
+  for (const ch of `${stage.seed}|${JSON.stringify(settings)}|${nth}`) h = Math.imul(h ^ ch.charCodeAt(0), 0x01000193);
+  return h >>> 0;
+}
+
 export function buildTerrain(stage, route = 'low') {
-  const rng = mulberry32(stage.seed);
   const hs = [], zones = [], hazards = [], decos = [];
   let y = BASE_Y, forkX = null;
 
@@ -41,8 +49,13 @@ export function buildTerrain(stage, route = 'low') {
     else segs.push(s);
   }
 
+  const seen = new Map(); // identical unseeded segments so far, so that twins do not come out the same
   for (const s of segs) {
     const x0 = hs.length, len = s.len || 0;
+    // Each segment has a random sequence of its own, so no segment's chance depends on what comes before it.
+    let rng;
+    if (s.seed != null) rng = mulberry32(s.seed);
+    else { const k = JSON.stringify(s), nth = seen.get(k) || 0; seen.set(k, nth + 1); rng = mulberry32(derivedSeed(stage, s, nth)); }
     const d = new Array(len).fill(0); // offsets added to y (positive = lower)
     let dy = 0;
     const dig = (cx, w, depth) => {
