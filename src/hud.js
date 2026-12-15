@@ -26,6 +26,7 @@ export function drawHUD(g) {
     if (lit) R(42 + i * 4, 14, 3, 2, 'rgba(244,244,240,0.35)');
   }
   for (let i = 0; i < g.lives; i++) ctx_img(art().icon, 182 + i * 18, 13);
+  text(TRUCKS[w.truckId].name, 182, 3, C.orange); // which truck, labelled above the trucks left
 
   // Route progress
   const x0 = 262, x1 = W - 16, p = Math.max(0, Math.min(1, (w.truck.x - 60) / (w.terrain.finishX - 60)));

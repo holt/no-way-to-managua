@@ -3,7 +3,7 @@ import { TUNE, TRUCKS } from './config.js';
 import { STAGES } from './stages.js';
 import { buildTerrain, mulberry32 } from './terrain.js';
 import { createTruck, stepTruck } from './truck.js';
-import { createCargo, stepCargo } from './cargo.js';
+import { createCargo, stepCargo, bumpCargo } from './cargo.js';
 import { initHazards, hazardOffset, stepHazards, gustAmp } from './hazards.js';
 
 export function createWorld(stageIndex, route = 'low', truckId = 'ox') {
@@ -44,6 +44,12 @@ export function stepWorld(w, input) {
   };
   const jolt = stepTruck(tr, input, w.groundY, surf);
   stepCargo(w.cargo, jolt);
+  if (bridge) {
+    // A gust sends a ripple down the deck. The load feels it in proportion to the ripple under the truck
+    // and to how fast the truck is riding over it, so the only safe way through a gust is at a crawl.
+    const amp = gustAmp(w.t) * Math.sin((Math.PI * (tr.x - bridge.x0)) / (bridge.x1 - bridge.x0));
+    if (amp > 0) bumpCargo(w.cargo, amp * (TUNE.GUST_SWAY + TUNE.GUST_SWAY_V * Math.abs(tr.vx)) * tr.spec.JOLT);
+  }
   if (jolt > 0.3) w.events.push({ type: 'thud', power: jolt });
 
   w.timer--;

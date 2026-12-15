@@ -18,9 +18,20 @@ export function careful(w) {
   if (sharp > 0.5) target = Math.min(target, 0.7);
   if (sharp > 1.2) target = Math.min(target, 0.35);
 
-  if (w.terrain.zoneAt(tr.x, 'bridge') && gustAmp(w.t) > 0.6) target = Math.min(target, 0.25);
+  if (w.terrain.zoneAt(tr.x, 'bridge') && gustAmp(w.t) > 0.6) target = 0; // sit a gust out: parked, it barely touches the load
   if (hz.crumbles.some((c) => tr.x + 12 > c.x0 && tr.x - 12 < c.x1)) target = Math.max(target, 1.2);
-  if (target < 0.3 && hz.weak.some((k) => !k.broken && [tr.x - 12, tr.x + 12].some((wx) => wx >= k.x - 2 && wx <= k.x + k.w + 2))) target = 0.45;
+  // Weak planks give way under a slow wheel, and a gust punishes speed. So cross each plank briskly in calm
+  // air, and when a gust is blowing hold short of the next plank until it passes.
+  // (a gust that is about to start counts: a crossing begun now would be caught half way)
+  const gusting = w.terrain.zoneAt(tr.x, 'bridge') && (gustAmp(w.t) > 0.3 || gustAmp(w.t + 50) > 0.3);
+  for (const k of hz.weak) {
+    if (k.broken) continue;
+    for (const wx of [tr.x - 12, tr.x + 12]) {
+      if (wx >= k.x - 1 && wx <= k.x + k.w + 2) target = Math.max(target, 0.95);        // on it: keep moving
+      else if (wx > k.x - 20 && wx < k.x - 1 && (!gusting || tr.vx > 0.45)) target = Math.max(target, 0.95); // run-up
+      else if (gusting && wx > k.x - 34 && wx < k.x - 1) target = wx > k.x - 24 ? 0 : Math.min(target, 0.25); // hold short, leaving a run-up
+    }
+  }
 
   for (const r of hz.rocks) {
     if (r.state !== 'warn' && r.state !== 'fall') continue;

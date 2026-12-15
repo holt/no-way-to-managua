@@ -37,7 +37,7 @@ export const STAGES = [
   },
   {
     name: 'STORM CROSSING', seed: 37, time: 105, music: ['tense', 0],
-    hint: ['CREEP WHEN THE WIND GUSTS.', 'NEVER PARK ON A PALE PLANK.'],
+    hint: ['STOP OR CREEP WHEN THE WIND GUSTS.', 'TAKE PALE PLANKS AT A RUN.'],
     theme: THEMES.storm,
     segments: [
       flat(140), rough(180, 2), mud(120), bridge(620, 7, 4), flat(80), potholes(200, 3, 3, 14),

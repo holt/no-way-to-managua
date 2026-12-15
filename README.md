@@ -40,7 +40,7 @@ Touch devices get on-screen buttons.
 
 1. **Mud Flats** - potholes, washboard and mud that saps your speed.
 2. **Cliff Road** - falling rock (watch for the shadow) and pale road that crumbles if you linger.
-3. **Storm Crossing** - plank bridges that buck in the wind. Creep through gusts; don't park on pale planks.
+3. **Storm Crossing** - plank bridges that buck in the wind. Stop or creep through gusts, which hit the load hard at speed; take pale planks at a run, because they snap under a slow wheel.
 4. **Slide Zone** - logs and debris, and a fork: long and smooth, or short and rough.
 5. **Ambush Pass** - mortar crews range on where you're heading. Nothing marks where a round will land: when you hear one fired, speed up or brake so you aren't there. Don't sit still either - the crew you just passed will open up on you.
 6. **Night Fields** - only your lamps and the gas flares to see by.

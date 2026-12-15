@@ -135,8 +135,11 @@ export function stepHazards(w) {
   for (const k of hz.weak) {
     if (k.broken) { if (k.drop < 5) k.drop++; continue; }
     const on = wheels.some((wx) => wx >= k.x && wx <= k.x + k.w);
-    if (on && Math.abs(tr.vx) < 0.3) {
-      if (++k.stress > 40) { k.broken = true; w.events.push({ type: 'plank', x: k.x }); }
-    } else if (k.stress > 0) k.stress--;
+    // A weak plank only holds if the wheel is across it quickly: the slower the wheel, the faster it gives.
+    const load = on ? 1 - Math.abs(tr.vx) / TUNE.PLANK_FAST : 0;
+    if (load > 0) {
+      k.stress += load;
+      if (k.stress > TUNE.PLANK_BREAK) { k.broken = true; w.events.push({ type: 'plank', x: k.x }); }
+    } else if (k.stress > 0) k.stress = Math.max(0, k.stress - 1);
   }
 }

@@ -37,6 +37,10 @@ export const TUNE = {
   STOP_JOLT: 0.1, // ...by this much per step,
   STOP_JOLT_V: 0.11, // plus this much per unit of speed: the faster you were going, the worse it is
   REV_JOLT: 1.4,  // slamming into reverse at speed is this much worse than the handbrake
+  PLANK_FAST: 1.2,   // at this speed or more a weak plank takes no strain at all
+  PLANK_BREAK: 3,    // strain a weak plank can take: a wheel must cross at about 0.85 or faster
+  GUST_SWAY: 0.05,   // a gusting bridge shakes the load by this much per step at full ripple, even parked,
+  GUST_SWAY_V: 0.18, // plus this much per unit of speed: riding the ripple fast is what sets it off
   COAST: 2.5,     // engine braking: drag is multiplied by this whenever the throttle is released
   SKID_V: 1.2,    // handbrake above this speed locks the wheels and the truck slides
   SKID: 0.06,     // deceleration while sliding (less than HBRAKE: locked tyres grip worse)

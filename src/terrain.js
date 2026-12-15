@@ -87,8 +87,24 @@ export function buildTerrain(stage, route = 'low') {
       case 'mud': addNoise(1); zones.push({ type: 'mud', x0, x1: x0 + len }); break;
       case 'bridge':
         zones.push({ type: 'bridge', x0, x1: x0 + len });
-        slots(rng, len, s.gaps, 60).forEach((c) => dig(c, 8, 3));
-        slots(rng, len, s.weak, 80).forEach((c) => hazards.push({ type: 'weak', x: x0 + c - 4, w: 8 }));
+        {
+          // Weak planks must be taken at a run and gaps slowly, so the deck is kept whole for a truck length
+          // either side of each weak plank: room to get up to speed, cross with both axles, and slow again.
+          // A gap that falls inside that stretch is pushed out to its edge, or left out if it would crowd another.
+          const CLEAR = 44, APART = 30;
+          const gaps = slots(rng, len, s.gaps, 60), weak = slots(rng, len, s.weak, 80);
+          const free = (c) => c > 20 && c < len - 20 && weak.every((k) => Math.abs(c - k) >= CLEAR);
+          const kept = [];
+          for (const g of gaps) {
+            const k = weak.find((q) => Math.abs(g - q) < CLEAR);
+            const tries = k == null ? [g] : (g < k ? [k - CLEAR, k + CLEAR] : [k + CLEAR, k - CLEAR]);
+            const c = tries.find((q) => free(q) && kept.every((o) => Math.abs(o - q) >= APART));
+            if (c != null) kept.push(c);
+          }
+          kept.forEach((c) => dig(c, 8, 3));
+          weak.forEach((c) => hazards.push({ type: 'weak', x: x0 + c - 4, w: 8 }));
+          zones[zones.length - 1].gaps = kept.map((c) => x0 + c);
+        }
         break;
       case 'ambush': // ranged stretch of road: mortar crews at the roadside
         addNoise(s.amp ?? 2);
