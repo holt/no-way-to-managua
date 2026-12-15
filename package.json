@@ -6,6 +6,7 @@
   "type": "module",
   "scripts": {
     "start": "python3 serve.py 8080",
-    "test": "node --test"
+    "test": "node --test",
+    "test:browser": "node --test e2e/browser.mjs"
   }
 }

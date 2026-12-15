@@ -80,6 +80,16 @@ npm test
 Unit tests for the simulation, headless playthroughs of every stage (a careful scripted driver must
 finish in time; flooring it must explode), and a smoke test that runs the real game loop against a stub DOM.
 
+```sh
+npm run test:browser
+```
+
+End-to-end checks in a real headless Chrome, for what the stub DOM cannot see: every stage drawn on a real
+canvas, audio unlock and mute, silence and pause when the tab is hidden, fullscreen, music memory, and the
+touch controls on a phone-sized screen. It needs Chrome or Chromium installed (set `CHROME_PATH` if it is
+somewhere unusual) and nothing else: `e2e/chrome.mjs` drives the browser directly, with no dependencies.
+Both suites run in CI.
+
 ## Licence
 
 The code is released under the [MIT License](LICENSE). The recorded music in `music/` is not: see
