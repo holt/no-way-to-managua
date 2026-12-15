@@ -19,7 +19,8 @@ const mud = (len, seed) => ({ type: 'mud', len, seed });
 const bridge = (len, gaps, weak, seed) => ({ type: 'bridge', len, gaps, weak, seed });
 const flare = (len) => ({ type: 'flare', len });
 const ambush = (len, count, period, seed) => ({ type: 'ambush', len, count, period, seed });
-const town = (len, name) => ({ type: 'town', len, name });
+// `next` is the board on the way out of town: where the road leads and how far it is
+const town = (len, name, next = null) => ({ type: 'town', len, name, next });
 
 export const STAGES = [
   {
@@ -31,7 +32,7 @@ export const STAGES = [
     theme: THEMES.jungle,
     segments: [
       // The run starts in town: a quiet street to learn the truck on before the road turns to mud.
-      town(540, 'PORVENIR'),
+      town(540, 'PORVENIR', { name: 'POZA RICA', miles: 218 }),
       flat(60),
       bumps(200, 2, 48),
       mud(160, 0x0000000b),

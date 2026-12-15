@@ -203,13 +203,14 @@ export function buildTerrain(stage, route = 'low') {
           shack: [['man', 19]],
         };
         const folk = [];
+        const edge = s.next ? 46 : 20; // room at the end of the street for the board that says how far it is
         let cx = 6;
         for (let k = 0; cx < len - 50; k++) {
           const kind = ROW[k % ROW.length],
             hw = HALF[kind],
             thin = cx > len * 0.7 ? 26 : 0; // the town peters out
           cx += hw;
-          if (cx + hw > len - 20) break;
+          if (cx + hw > len - edge) break;
           decos.push(
             kind === 'sign' ? { type: 'townsign', x: x0 + cx, label: s.name } : { type: 'building', kind, x: x0 + cx },
           );
@@ -220,6 +221,7 @@ export function buildTerrain(stage, route = 'low') {
         for (let px = 44; px < len - 30; px += 104)
           decos.push({ type: 'pole', x: x0 + px, next: px + 104 < len - 30 ? x0 + px + 104 : null });
         decos.push(...folk);
+        if (s.next) decos.push({ type: 'milesign', x: x0 + len - 22, label: s.next.name, miles: s.next.miles });
         break;
       }
       default:

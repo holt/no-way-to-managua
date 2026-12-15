@@ -118,6 +118,27 @@ function drawTownSign(d, sx, gy) {
   R(lx + wd - 2, gy - 45, 1, 1, C.g3);
 }
 
+// The board on the way out of town: where the road leads, and how far.
+function drawMileSign(d, sx, gy) {
+  const far = `${d.miles} MI >`,
+    wd = Math.max(textW(d.label), textW(far)) + 12,
+    lx = sx - (wd >> 1);
+  for (const o of [4, wd - 7]) {
+    R(lx + o - 1, gy - 50, 4, 52, C.black);
+    R(lx + o, gy - 49, 2, 50, C.b4);
+    R(lx + o, gy - 49, 1, 50, C.b6);
+  }
+  R(lx - 1, gy - 55, wd + 2, 27, C.black);
+  R(lx, gy - 54, wd, 25, C.b7);
+  R(lx, gy - 54, wd, 1, C.b8);
+  R(lx, gy - 31, wd, 2, C.b5);
+  R(lx + wd - 11, gy - 42, 6, 1, C.b5); // weathering
+  text(d.label, sx - (textW(d.label) >> 1), gy - 50, C.b2);
+  text(far, sx - (textW(far) >> 1), gy - 40, C.dred);
+  R(lx + 1, gy - 53, 1, 1, C.g3);
+  R(lx + wd - 2, gy - 53, 1, 1, C.g3);
+}
+
 // The signpost at a fork: HIGH and LOW.
 function drawForkSign(d, sx, gy) {
   R(sx - 2, gy - 52, 5, 54, C.black);
@@ -226,6 +247,7 @@ const PAINTERS = {
   folk: drawFolk,
   pole: drawPole,
   townsign: drawTownSign,
+  milesign: drawMileSign,
   sign: drawForkSign,
   flare: drawFlare,
   flag: drawFinish,

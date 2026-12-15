@@ -24,10 +24,18 @@ test('the first stage, and only the first, starts in town', () => {
 test('the town has its name on a sign, buildings along the street and people out to watch', () => {
   const inTown = ter.decos.filter((d) => d.x < town.x1);
   assert.equal(inTown.find((d) => d.type === 'townsign').label, 'PORVENIR');
+  const out = inTown.find((d) => d.type === 'milesign');
+  assert.deepEqual([out.label, out.miles], ['POZA RICA', 218]);
+  assert.ok(
+    out.x > town.x1 - 40 && inTown.every((d) => d.type !== 'building' || d.x < out.x - 20),
+    'last thing on the way out',
+  );
   assert.ok(inTown.filter((d) => d.type === 'building').length >= 8);
   assert.ok(inTown.filter((d) => d.type === 'folk').length >= 5);
   assert.ok(
-    ter.decos.filter((d) => ['building', 'folk', 'townsign', 'pole'].includes(d.type)).every((d) => d.x < town.x1),
+    ter.decos
+      .filter((d) => ['building', 'folk', 'townsign', 'milesign', 'pole'].includes(d.type))
+      .every((d) => d.x < town.x1),
     'nothing of the town spills past its edge',
   );
 });
