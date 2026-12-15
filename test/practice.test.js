@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { install } from './dom-stub.js';
 
-const dom = install({ search: '?stage=3', touchKeys: ['throttle', 'brake', 'handbrake', 'start', 'up', 'down'] });
+const dom = install({ search: '?stage=3', touchKeys: ['throttle', 'brake', 'handbrake', 'start', 'up', 'down', 'mute'] });
 const { game } = await import('../src/main.js');
 const { isMuted } = await import('../src/audio.js');
 const { LIVES } = await import('../src/config.js');
@@ -54,6 +54,14 @@ test('mute survives pausing, clearing a stage and starting the next', () => {
   assert.equal(game.stage, 3);
   assert.equal(isMuted(), true);
   dom.tap('KeyM');
+  assert.equal(isMuted(), false);
+});
+
+test('the MUTE touch button toggles mute, once per tap however long it is held', () => {
+  assert.equal(isMuted(), false);
+  dom.touch('mute', 'pointerdown'); dom.frames(30); dom.touch('mute', 'pointerup');
+  assert.equal(isMuted(), true);
+  dom.touch('mute', 'pointerdown'); dom.frames(2); dom.touch('mute', 'pointerup');
   assert.equal(isMuted(), false);
 });
 

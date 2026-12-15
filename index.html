@@ -11,7 +11,7 @@
   #touch { display: none; position: fixed; left: 0; right: 0; bottom: 8px; justify-content: space-between; padding: 0 8px; pointer-events: none; }
   #touch div { display: flex; gap: 8px; }
   #touch button {
-    pointer-events: auto; width: 64px; height: 64px; font: bold 14px monospace; color: #fcfcfc;
+    pointer-events: auto; width: 60px; height: 64px; padding: 0; font: bold 14px monospace; color: #fcfcfc;
     background: rgba(60, 60, 68, .7); border: 2px solid #bcbcc4; border-radius: 0; user-select: none; -webkit-user-select: none;
   }
   @media (pointer: coarse) { #touch { display: flex; } }
@@ -20,7 +20,7 @@
 <body>
 <canvas id="game" width="480" height="270"></canvas>
 <div id="touch">
-  <div><button data-key="brake">&lt;</button><button data-key="handbrake">STOP</button><button data-key="quit">QUIT</button><button data-key="fullscreen">FULL</button></div>
+  <div><button data-key="brake">&lt;</button><button data-key="handbrake">STOP</button><button data-key="quit">QUIT</button><button data-key="fullscreen">FULL</button><button data-key="mute">MUTE</button></div>
   <div><button data-key="up">^</button><button data-key="down">v</button><button data-key="start">GO</button><button data-key="throttle">&gt;</button></div>
 </div>
 <script type="module" src="src/main.js"></script>
