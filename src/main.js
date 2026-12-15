@@ -11,8 +11,11 @@ const canvas = document.getElementById('game');
 const ctx = initRender(canvas);
 setHudContext(ctx);
 
-const HI_KEY = 'nitro-haul-hi';
-function loadHi() { try { return Number(localStorage.getItem(HI_KEY)) || 0; } catch { return 0; } }
+const HI_KEY = 'no-way-to-managua-hi';
+const OLD_HI_KEY = 'nitro-haul-hi'; // the game's earlier name: still read, so nobody's high score is lost
+function loadHi() {
+  try { return Number(localStorage.getItem(HI_KEY)) || Number(localStorage.getItem(OLD_HI_KEY)) || 0; } catch { return 0; }
+}
 function saveHi() {
   if (game.practice || game.score <= game.hi) return; // practice runs never bank a score
   game.hi = game.score;
