@@ -26,10 +26,14 @@ for (const truck of TRUCK_IDS) {
 
 test('the two trucks trade speed for a gentler ride', () => {
   const { warlock, revenant } = TRUCKS;
-  assert.ok(warlock.MAXV > revenant.MAXV && warlock.ACCEL > revenant.ACCEL, 'warlock is faster and quicker off the line');
+  assert.ok(
+    warlock.MAXV > revenant.MAXV && warlock.ACCEL > revenant.ACCEL,
+    'warlock is faster and quicker off the line',
+  );
   assert.ok(revenant.BRAKE > warlock.BRAKE && revenant.HBRAKE > warlock.HBRAKE, 'revenant stops shorter');
   assert.ok(revenant.JOLT < warlock.JOLT, 'revenant passes less of each bump to the cargo');
-  STAGES.forEach((stage, i) => { // same careful drive: the revenant always ends with the calmer load
+  STAGES.forEach((stage, i) => {
+    // same careful drive: the revenant always ends with the calmer load
     // ...except under mortar fire, where the meter is driven by how near the rounds land, not by the suspension
     if (stage.segments.some((g) => g.type === 'ambush')) return;
     assert.ok(run(i, careful, 'low', 'revenant').peak < run(i, careful, 'low', 'warlock').peak, `stage ${i + 1}`);
@@ -52,10 +56,12 @@ test('route can be switched before the fork but not after', () => {
 });
 
 test('an explosion blows a crater in the road where the truck was', () => {
-  const w = createWorld(0), before = (x) => w.terrain.h(x);
+  const w = createWorld(0),
+    before = (x) => w.terrain.h(x);
   for (let i = 0; i < 3000 && w.status === 'run'; i++) stepWorld(w, reckless());
   assert.equal(w.status, 'exploded');
-  const x = w.truck.x, [k] = w.hazards.craters;
+  const x = w.truck.x,
+    [k] = w.hazards.craters;
   assert.equal(w.hazards.craters.length, 1);
   assert.equal(k.x, x);
   assert.ok(w.groundY(x) - before(x) > 8, 'deepest under the truck');
@@ -72,8 +78,10 @@ test('a gust on the bridge punishes speed and spares a crawl', () => {
     const w = createWorld(2, 'low', truckId);
     const b = w.terrain.zones.filter((z) => z.type === 'bridge')[1];
     w.hazards.weak.length = 0; // this test is about the wind alone
-    w.truck.x = (b.x0 + b.x1) / 2 - 100; w.t = 200; // near mid-span, a second before a gust
-    for (let i = 0; i < 60; i++) stepWorld(w, { throttle: false, brake: false, handbrake: true }); // settle onto the sagging deck
+    w.truck.x = (b.x0 + b.x1) / 2 - 100;
+    w.t = 200; // near mid-span, a second before a gust
+    // settle onto the sagging deck
+    for (let i = 0; i < 60; i++) stepWorld(w, { throttle: false, brake: false, handbrake: true });
     w.cargo.v = w.cargo.peak = 0;
     for (let i = 0; i < 150 && w.status === 'run'; i++) {
       w.truck.vx = v;

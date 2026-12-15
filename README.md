@@ -103,6 +103,14 @@ npm run pixels check    # after: lists anything that now looks different
 A refactoring aid, not a CI test: it fingerprints every painted image and several hundred frames in headless
 Chrome, so a change meant to leave the picture alone can be shown to have done so.
 
+```sh
+npm run format          # reformat all source and tests (Prettier, 120 columns)
+npm run format:check
+```
+
+The code is formatted with Prettier, fetched by `npx` when you run these; it is not a dependency of the game.
+A unit test keeps every line within 120 columns.
+
 ## Licence
 
 The code is released under the [MIT License](LICENSE). The recorded music in `music/` is not: see

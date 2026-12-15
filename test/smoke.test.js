@@ -35,11 +35,18 @@ test('title -> play -> pause -> explode -> game over -> title', () => {
     for (let i = 0; i < 4000 && game.state !== 'boom'; i++) frames(1);
     assert.equal(game.state, 'boom');
     frames(140);
-    if (life > 1) { frames(200); assert.equal(game.state, 'play'); }
+    if (life > 1) {
+      frames(200);
+      assert.equal(game.state, 'play');
+    }
   }
   key('keyup', 'ArrowRight');
   assert.equal(game.state, 'gameover');
-  assert.equal(game.world.status, 'exploded', 'the wreck stays gone on the game-over screen (the renderer hides the truck on this)');
+  assert.equal(
+    game.world.status,
+    'exploded',
+    'the wreck stays gone on the game-over screen (the renderer hides the truck on this)',
+  );
   frames(60);
   tap('Enter');
   assert.equal(game.state, 'title');
@@ -51,19 +58,30 @@ test('every stage renders, and the last one leads to the ending', () => {
     startStage(i);
     frames(200);
     assert.equal(game.state, 'play');
-    tap('ArrowUp'); tap('ArrowDown'); tap('KeyM'); tap('KeyM');
-    key('keydown', 'ArrowRight'); frames(90); key('keyup', 'ArrowRight');
+    tap('ArrowUp');
+    tap('ArrowDown');
+    tap('KeyM');
+    tap('KeyM');
+    key('keydown', 'ArrowRight');
+    frames(90);
+    key('keyup', 'ArrowRight');
     // Teleport along the road so every part of the stage gets drawn.
     for (let x = 100; x < game.world.terrain.finishX - 40; x += 120) {
       Object.assign(game.world.truck, { x, vx: 0 });
-      for (const wh of [game.world.truck.rear, game.world.truck.front]) Object.assign(wh, { y: game.world.groundY(x) - 5, vy: 0, b: game.world.groundY(x) - 7, bv: 0 });
+      for (const wh of [game.world.truck.rear, game.world.truck.front])
+        Object.assign(wh, { y: game.world.groundY(x) - 5, vy: 0, b: game.world.groundY(x) - 7, bv: 0 });
       game.world.cargo.v = 0;
       frames(3);
       assert.equal(game.state, 'play', `stage ${i + 1} at x=${x}`);
     }
     game.world.truck.x = game.world.terrain.finishX + 5;
     frames(5);
-    assert.equal(game.state, 'clear', `stage ${i + 1}: ${game.world.status} x=${game.world.truck.x} finish=${game.world.terrain.finishX} vx=${game.world.truck.vx}`);
+    assert.equal(
+      game.state,
+      'clear',
+      `stage ${i + 1}: ${game.world.status} x=${game.world.truck.x} ` +
+        `finish=${game.world.terrain.finishX} vx=${game.world.truck.vx}`,
+    );
   }
   frames(320);
   assert.equal(game.state, 'ending');

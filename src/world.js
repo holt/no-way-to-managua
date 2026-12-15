@@ -9,8 +9,16 @@ import { initHazards, hazardOffset, stepHazards, gustAmp } from './hazards.js';
 export function createWorld(stageIndex, route = 'low', truckId = 'revenant') {
   const stage = STAGES[stageIndex];
   const w = {
-    stageIndex, stage, route, truckId, t: 0, timer: stage.time * 60, status: 'run', events: [],
-    terrain: buildTerrain(stage, route), cargo: createCargo(),
+    stageIndex,
+    stage,
+    route,
+    truckId,
+    t: 0,
+    timer: stage.time * 60,
+    status: 'run',
+    events: [],
+    terrain: buildTerrain(stage, route),
+    cargo: createCargo(),
     rng: mulberry32(stage.seed * 7919 + 1), // seeded, so a stage plays out the same way every attempt
   };
   w.hazards = initHazards(w.terrain);
@@ -35,8 +43,10 @@ export function stepWorld(w, input) {
   w.t++;
   stepHazards(w);
 
-  const tr = w.truck, ter = w.terrain;
-  const mud = ter.zoneAt(tr.x, 'mud'), bridge = ter.zoneAt(tr.x, 'bridge');
+  const tr = w.truck,
+    ter = w.terrain;
+  const mud = ter.zoneAt(tr.x, 'mud'),
+    bridge = ter.zoneAt(tr.x, 'bridge');
   const surf = {
     drag: mud ? 0.035 : TUNE.DRAG,
     traction: mud ? 0.7 : 1,
@@ -56,7 +66,6 @@ export function stepWorld(w, input) {
   if (w.cargo.exploded) {
     w.status = 'exploded';
     w.hazards.craters.push({ x: tr.x, r: 30, depth: 11 }); // the load takes a chunk of the road with it
-  }
-  else if (tr.x >= ter.finishX) w.status = 'clear';
+  } else if (tr.x >= ter.finishX) w.status = 'clear';
   else if (w.timer <= 0) w.status = 'timeout';
 }

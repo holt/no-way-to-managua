@@ -15,24 +15,62 @@ const opts = { skip: chromePath ? false : 'no Chrome or Chromium found (set CHRO
 
 let site, page;
 
-// Runs in the page before the game's own code: lets the tests see the audio the game creates.
-const INSTRUMENT = `(() => {
+// Runs in the page before the game's own code, to let the tests see the audio the game creates.
+// (It is sent to the page as text, never called here.)
+function instrument() {
   const AC = window.AudioContext;
-  const gain = AC.prototype.createGain, decode = AC.prototype.decodeAudioData;
-  window.__gains = []; window.__tracks = [];
-  AC.prototype.createGain = function () { const g = gain.call(this); if (!window.__gains.length) window.__ctx = this; window.__gains.push(g); return g; }; // the first gain made is the master volume
-  AC.prototype.decodeAudioData = function (...a) { return decode.apply(this, a).then((b) => { window.__tracks.push(new WeakRef(b)); return b; }); };
+  const gain = AC.prototype.createGain,
+    decode = AC.prototype.decodeAudioData;
+  window.__gains = [];
+  window.__tracks = [];
+  // the first gain made is the master volume
+  AC.prototype.createGain = function () {
+    const g = gain.call(this);
+    if (!window.__gains.length) window.__ctx = this;
+    window.__gains.push(g);
+    return g;
+  };
+  AC.prototype.decodeAudioData = function (...a) {
+    return decode.apply(this, a).then((b) => {
+      window.__tracks.push(new WeakRef(b));
+      return b;
+    });
+  };
   window.__held = () => window.__tracks.filter((r) => r.deref()).length; // decoded tracks still in memory
-  window.__game = () => import('./src/main.js');   // the same module instances the page itself is running
+  window.__game = () => import('./src/main.js'); // the same module instances the page itself is running
   window.__audio = () => import('./src/audio.js');
-})();`;
+}
+
+// The two functions below also run in the page: where an element is on screen, and a drive along a whole stage.
+function boxOf(el) {
+  const r = el.getBoundingClientRect();
+  return { key: el.dataset.key, left: r.left, right: r.right, top: r.top, bottom: r.bottom };
+}
+// Move the truck along the road in jumps, so every stretch of the stage passes through the view.
+async function sweepStage(m) {
+  const w = m.game.world,
+    tr = w.truck;
+  let n = 0;
+  for (let x = 100; x < w.terrain.finishX - 40; x += 110) {
+    const gy = w.groundY(x);
+    Object.assign(tr, { x, vx: 0 });
+    for (const wh of [tr.rear, tr.front]) Object.assign(wh, { y: gy - 5, vy: 0, b: gy - 7, bv: 0 });
+    w.cargo.v = 0;
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    n++;
+  }
+  return n;
+}
 
 const state = () => page.evaluate('__game().then((m) => m.game.state)');
 const masterVolume = () => page.evaluate('__gains[0].gain.value');
 const load = async (query = '') => {
   page.errors.length = 0;
   await page.send('Page.navigate', { url: site.url + query });
-  await page.waitFor('window.__gains && window.__gains.length > 0 && document.readyState === "complete"', 'the game to boot');
+  await page.waitFor(
+    'window.__gains && window.__gains.length > 0 && document.readyState === "complete"',
+    'the game to boot',
+  );
   await page.waitFor('__game().then((m) => m.game.t > 5)', 'the game loop to run');
 };
 // From the title screen to driving on stage 1.
@@ -49,14 +87,19 @@ before(async () => {
   if (!chromePath) return;
   site = await serve(join(dirname(fileURLToPath(import.meta.url)), '..'));
   page = await launch(chromePath);
-  await page.send('Page.addScriptToEvaluateOnNewDocument', { source: INSTRUMENT });
+  await page.send('Page.addScriptToEvaluateOnNewDocument', { source: `(${instrument})()` });
 });
-after(async () => { await page?.close(); site?.close(); });
+after(async () => {
+  await page?.close();
+  site?.close();
+});
 
 test('the game boots to the title screen with no errors', opts, async () => {
   await load();
   assert.equal(await state(), 'title');
-  const canvas = await page.evaluate('(() => { const c = document.getElementById("game"); return { w: c.width, h: c.height }; })()');
+  const canvas = await page.evaluate(
+    '(() => { const c = document.getElementById("game"); return { w: c.width, h: c.height }; })()',
+  );
   assert.ok(canvas.w >= 480 && canvas.h >= 270 && canvas.w / canvas.h === 480 / 270, JSON.stringify(canvas));
   noErrors();
 });
@@ -69,18 +112,7 @@ test('every stage draws on a real canvas from end to end with no errors', opts, 
     await sleep(1100); // the intro card ignores Enter for its first second
     await page.key('Enter');
     await page.waitFor('__game().then((m) => m.game.state === "play")', `stage ${i + 1} to start`);
-    // Move the truck along the road in jumps, so every stretch of the stage passes through the view.
-    const drawn = await page.evaluate(`__game().then(async (m) => {
-      const w = m.game.world, tr = w.truck; let n = 0;
-      for (let x = 100; x < w.terrain.finishX - 40; x += 110) {
-        Object.assign(tr, { x, vx: 0 });
-        for (const wh of [tr.rear, tr.front]) Object.assign(wh, { y: w.groundY(x) - 5, vy: 0, b: w.groundY(x) - 7, bv: 0 });
-        w.cargo.v = 0;
-        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-        n++;
-      }
-      return n;
-    })`);
+    const drawn = await page.evaluate(`__game().then(${sweepStage})`);
     assert.ok(drawn > 10, `stage ${i + 1} drew ${drawn} views`);
     assert.equal(await state(), 'play', `stage ${i + 1}`);
     assert.deepEqual(page.errors, [], `stage ${i + 1} reported errors`);
@@ -99,44 +131,59 @@ test('the first key press unlocks audio, and M mutes and unmutes the master volu
   noErrors();
 });
 
-test('a MUTED label is on screen while muted, on the title screen and while driving, and gone otherwise', opts, async () => {
-  await load();
-  // Count the label's yellow lettering in the corner where it is drawn, in game pixels whatever the canvas scale.
-  const lettering = () => page.evaluate(`(() => {
+test(
+  'a MUTED label is on screen while muted, on the title screen and while driving, and gone otherwise',
+  opts,
+  async () => {
+    await load();
+    // Count the label's yellow lettering in the corner where it is drawn, in game pixels whatever the canvas scale.
+    const lettering = () =>
+      page.evaluate(`(() => {
     const c = document.getElementById('game'), k = c.width / 480;
     const d = c.getContext('2d').getImageData(436 * k, 28 * k, 44 * k, 14 * k).data;
     let n = 0;
     for (let i = 0; i < d.length; i += 4) if (d[i] === 0xfc && d[i + 1] === 0xd8 && d[i + 2] === 0x38) n++;
     return n / (k * k);
   })()`);
-  const settle = () => sleep(150); // a few frames, so the canvas has been redrawn
-  for (const where of ['title', 'play']) {
-    if (where === 'play') await startDriving();
-    await settle();
-    assert.ok(await lettering() < 12, `${where}: no label before muting`);
-    await page.key('KeyM'); await settle();
-    assert.ok(await lettering() > 40, `${where}: label shown while muted`);
-    await page.key('KeyM'); await settle();
-    assert.ok(await lettering() < 12, `${where}: label gone after unmuting`);
-  }
-  noErrors();
-});
+    const settle = () => sleep(150); // a few frames, so the canvas has been redrawn
+    for (const where of ['title', 'play']) {
+      if (where === 'play') await startDriving();
+      await settle();
+      assert.ok((await lettering()) < 12, `${where}: no label before muting`);
+      await page.key('KeyM');
+      await settle();
+      assert.ok((await lettering()) > 40, `${where}: label shown while muted`);
+      await page.key('KeyM');
+      await settle();
+      assert.ok((await lettering()) < 12, `${where}: label gone after unmuting`);
+    }
+    noErrors();
+  },
+);
 
-test('hiding the tab silences the game and pauses the run; showing it restores sound but stays paused', opts, async () => {
-  await load();
-  await startDriving();
-  await page.waitFor('__ctx.state === "running"', 'audio running');
-  const hide = (hidden) => page.evaluate(`Object.defineProperty(document, 'hidden', { configurable: true, get: () => ${hidden} }); document.dispatchEvent(new Event('visibilitychange')); 1`);
-  await hide(true);
-  await page.waitFor('__ctx.state === "suspended"', 'audio to stop');
-  assert.equal(await state(), 'paused');
-  await hide(false);
-  await page.waitFor('__ctx.state === "running"', 'audio to come back');
-  assert.equal(await state(), 'paused');
-  await page.key('Enter');
-  assert.equal(await state(), 'play');
-  noErrors();
-});
+test(
+  'hiding the tab silences the game and pauses the run; showing it restores sound but stays paused',
+  opts,
+  async () => {
+    await load();
+    await startDriving();
+    await page.waitFor('__ctx.state === "running"', 'audio running');
+    const hide = (hidden) =>
+      page.evaluate(
+        `Object.defineProperty(document, 'hidden', { configurable: true, get: () => ${hidden} });
+         document.dispatchEvent(new Event('visibilitychange')); 1`,
+      );
+    await hide(true);
+    await page.waitFor('__ctx.state === "suspended"', 'audio to stop');
+    assert.equal(await state(), 'paused');
+    await hide(false);
+    await page.waitFor('__ctx.state === "running"', 'audio to come back');
+    assert.equal(await state(), 'paused');
+    await page.key('Enter');
+    assert.equal(await state(), 'play');
+    noErrors();
+  },
+);
 
 test('F enters and leaves fullscreen', opts, async () => {
   await load();
@@ -152,16 +199,25 @@ test('F enters and leaves fullscreen', opts, async () => {
 test('recorded music plays, and only one decoded track is kept however many stages are visited', opts, async () => {
   await load();
   await page.key('ArrowUp');
-  await page.waitFor('__audio().then((a) => a.musicState().playing && a.musicState().track === "title")', 'the title track to play', 30000);
+  await page.waitFor(
+    '__audio().then((a) => a.musicState().playing && a.musicState().track === "title")',
+    'the title track to play',
+    30000,
+  );
   for (const i of [0, 1, 2]) {
     await page.evaluate(`__game().then((m) => (m.startStage(${i}), 1))`);
     await sleep(1100);
     await page.key('Enter');
-    await page.waitFor(`__audio().then((a) => a.musicState().playing && a.musicState().track === "level${i + 1}")`, `the stage ${i + 1} track to play`, 30000);
+    await page.waitFor(
+      `__audio().then((a) => a.musicState().playing && a.musicState().track === "level${i + 1}")`,
+      `the stage ${i + 1} track to play`,
+      30000,
+    );
   }
   assert.equal(await page.evaluate('__tracks.length'), 4, 'four tracks were decoded along the way');
   let held = 0;
-  for (let n = 0; n < 40; n++) { // garbage collection is not instant: ask, look, ask again
+  for (let n = 0; n < 40; n++) {
+    // garbage collection is not instant: ask, look, ask again
     await page.send('HeapProfiler.collectGarbage');
     held = await page.evaluate('__held()');
     if (held === 1) break;
@@ -173,15 +229,26 @@ test('recorded music plays, and only one decoded track is kept however many stag
 
 // Run `body` with the page emulating a touch phone of the given size.
 async function onPhone(width, height, body) {
-  await page.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 2, mobile: true, screenOrientation: width < height ? { type: 'portraitPrimary', angle: 0 } : { type: 'landscapePrimary', angle: 90 } });
+  await page.send('Emulation.setDeviceMetricsOverride', {
+    width,
+    height,
+    deviceScaleFactor: 2,
+    mobile: true,
+    screenOrientation: width < height ? { type: 'portraitPrimary', angle: 0 } : { type: 'landscapePrimary', angle: 90 },
+  });
   await page.send('Emulation.setTouchEmulationEnabled', { enabled: true });
-  try { await load(); await body(); noErrors(); } finally {
+  try {
+    await load();
+    await body();
+    noErrors();
+  } finally {
     await page.send('Emulation.setTouchEmulationEnabled', { enabled: false });
     await page.send('Emulation.clearDeviceMetricsOverride');
   }
 }
-const rectOf = (sel) => `(() => { const r = document.querySelector('${sel}').getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom }; })()`;
-const touchButtons = () => page.evaluate(`[...document.querySelectorAll('#touch button')].filter((b) => b.offsetParent).map((b) => { const r = b.getBoundingClientRect(); return { key: b.dataset.key, left: r.left, right: r.right, top: r.top, bottom: r.bottom }; })`);
+const rectOf = (sel) => `(${boxOf})(document.querySelector('${sel}'))`;
+const touchButtons = () =>
+  page.evaluate(`[...document.querySelectorAll('#touch button')].filter((b) => b.offsetParent).map(${boxOf})`);
 const overlap = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 const ALL_KEYS = ['brake', 'fullscreen', 'handbrake', 'mute', 'down', 'quit', 'start', 'throttle', 'up'].sort();
 function assertLaidOut(boxes, width, height) {
@@ -193,34 +260,51 @@ function assertLaidOut(boxes, width, height) {
   }
 }
 const tapButton = async (b) => {
-  await page.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: (b.left + b.right) / 2, y: (b.top + b.bottom) / 2 }] });
+  await page.send('Input.dispatchTouchEvent', {
+    type: 'touchStart',
+    touchPoints: [{ x: (b.left + b.right) / 2, y: (b.top + b.bottom) / 2 }],
+  });
   await sleep(100);
   await page.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
 };
 
-test('on a phone held sideways the buttons fit in one row, and tapping MUTE mutes and lights the button', opts, () => onPhone(640, 360, async () => {
-  const boxes = await touchButtons();
-  assertLaidOut(boxes, 640, 360);
-  assert.equal(new Set(boxes.map((b) => b.top)).size, 1, 'one row');
-  const mute = boxes.find((b) => b.key === 'mute'), pressed = () => page.evaluate(`document.querySelector('[data-key="mute"]').getAttribute('aria-pressed')`);
-  await tapButton(mute);
-  await page.waitFor('__gains[0].gain.value === 0', 'mute by touch');
-  assert.equal(await pressed(), 'true');
-  await tapButton(mute);
-  await page.waitFor('__gains[0].gain.value === 0.5', 'unmute by touch');
-  assert.equal(await pressed(), 'false');
-}));
+test('on a phone held sideways the buttons fit in one row, and tapping MUTE mutes and lights the button', opts, () =>
+  onPhone(640, 360, async () => {
+    const boxes = await touchButtons();
+    assertLaidOut(boxes, 640, 360);
+    assert.equal(new Set(boxes.map((b) => b.top)).size, 1, 'one row');
+    const mute = boxes.find((b) => b.key === 'mute'),
+      pressed = () => page.evaluate(`document.querySelector('[data-key="mute"]').getAttribute('aria-pressed')`);
+    await tapButton(mute);
+    await page.waitFor('__gains[0].gain.value === 0', 'mute by touch');
+    assert.equal(await pressed(), 'true');
+    await tapButton(mute);
+    await page.waitFor('__gains[0].gain.value === 0.5', 'unmute by touch');
+    assert.equal(await pressed(), 'false');
+  }),
+);
 
-for (const [width, height] of [[390, 844], [360, 640]]) {
-  test(`on a ${width}x${height} phone held upright the buttons fit in two rows, clear of the game`, opts, () => onPhone(width, height, async () => {
-    const boxes = await touchButtons(), canvas = await page.evaluate(rectOf('#game'));
-    assertLaidOut(boxes, width, height);
-    assert.equal(new Set(boxes.map((b) => b.top)).size, 2, 'two rows');
-    for (const b of boxes) assert.ok(!overlap(b, canvas), `${b.key} does not cover the game`);
-    const drive = boxes.filter((b) => ['brake', 'handbrake', 'throttle'].includes(b.key));
-    assert.ok(drive.every((b) => b.right - b.left >= 100 && b.top === drive[0].top && b.top > boxes.find((o) => o.key === 'mute').top), 'the three driving buttons are wide and on the bottom row');
-    // and the game is still playable from them
-    await tapButton(boxes.find((b) => b.key === 'start'));
-    await page.waitFor('__game().then((m) => m.game.state === "select")', 'GO to leave the title screen');
-  }));
+for (const [width, height] of [
+  [390, 844],
+  [360, 640],
+]) {
+  test(`on a ${width}x${height} phone held upright the buttons fit in two rows, clear of the game`, opts, () =>
+    onPhone(width, height, async () => {
+      const boxes = await touchButtons(),
+        canvas = await page.evaluate(rectOf('#game'));
+      assertLaidOut(boxes, width, height);
+      assert.equal(new Set(boxes.map((b) => b.top)).size, 2, 'two rows');
+      for (const b of boxes) assert.ok(!overlap(b, canvas), `${b.key} does not cover the game`);
+      const drive = boxes.filter((b) => ['brake', 'handbrake', 'throttle'].includes(b.key));
+      assert.ok(
+        drive.every(
+          (b) => b.right - b.left >= 100 && b.top === drive[0].top && b.top > boxes.find((o) => o.key === 'mute').top,
+        ),
+        'the three driving buttons are wide and on the bottom row',
+      );
+      // and the game is still playable from them
+      await tapButton(boxes.find((b) => b.key === 'start'));
+      await page.waitFor('__game().then((m) => m.game.state === "select")', 'GO to leave the title screen');
+    }),
+  );
 }

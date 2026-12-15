@@ -7,7 +7,9 @@ const dom = install();
 const { game } = await import('../src/main.js');
 
 function startRun() {
-  dom.tap('Enter'); dom.frames(12); dom.tap('Enter'); // title -> truck select -> stage intro
+  dom.tap('Enter');
+  dom.frames(12);
+  dom.tap('Enter'); // title -> truck select -> stage intro
   dom.frames(200);
   assert.equal(game.state, 'play');
 }
@@ -15,10 +17,13 @@ function startRun() {
 test('escape during play asks first, and escape again resumes exactly where you were', () => {
   dom.frames(5);
   startRun();
-  dom.key('keydown', 'ArrowRight'); dom.frames(60); dom.key('keyup', 'ArrowRight');
+  dom.key('keydown', 'ArrowRight');
+  dom.frames(60);
+  dom.key('keyup', 'ArrowRight');
   dom.tap('Escape');
   assert.equal(game.state, 'confirm');
-  const x = game.world.truck.x, timer = game.world.timer;
+  const x = game.world.truck.x,
+    timer = game.world.timer;
   dom.frames(120);
   assert.equal(game.world.truck.x, x, 'the world is frozen behind the dialog');
   assert.equal(game.world.timer, timer);
@@ -30,7 +35,8 @@ test('escape during play asks first, and escape again resumes exactly where you 
 test('confirming with enter abandons the run and returns to the title', () => {
   dom.tap('Escape');
   assert.equal(game.state, 'confirm');
-  dom.frames(12); dom.tap('Enter');
+  dom.frames(12);
+  dom.tap('Enter');
   assert.equal(game.state, 'title');
 });
 
@@ -42,7 +48,9 @@ test('the pause screen offers quit, with the same warning, and declining returns
   assert.equal(game.state, 'confirm');
   dom.tap('Escape');
   assert.equal(game.state, 'paused');
-  dom.tap('Escape'); dom.frames(12); dom.tap('Enter');
+  dom.tap('Escape');
+  dom.frames(12);
+  dom.tap('Enter');
   assert.equal(game.state, 'title');
 });
 

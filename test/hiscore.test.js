@@ -14,10 +14,13 @@ test('a high score saved under the old name is picked up', () => {
 
 test('a new high score is saved under the new name', () => {
   dom.frames(5);
-  dom.tap('Enter'); dom.frames(12); dom.tap('Enter'); // title -> truck select -> stage intro
+  dom.tap('Enter');
+  dom.frames(12);
+  dom.tap('Enter'); // title -> truck select -> stage intro
   dom.frames(200);
   assert.equal(game.state, 'play');
-  game.world.truck.x = game.world.terrain.finishX + 5; dom.frames(5);
+  game.world.truck.x = game.world.terrain.finishX + 5;
+  dom.frames(5);
   assert.equal(game.state, 'clear');
   assert.ok(game.hi > 5);
   assert.equal(store.get('no-way-to-managua-hi'), String(game.hi));

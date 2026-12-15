@@ -8,16 +8,27 @@ export function createTruck(x, groundY, spec = {}) {
     const y = groundY(wx) - TUNE.R;
     return { y, vy: 0, b: y - TUNE.REST, bv: 0, grounded: true };
   };
-  return { x, vx: 0, rear: mk(x - TUNE.WB / 2), front: mk(x + TUNE.WB / 2), jolt: 0, skid: false, spec: { ...TUNE, JOLT: 1, ...spec } };
+  return {
+    x,
+    vx: 0,
+    rear: mk(x - TUNE.WB / 2),
+    front: mk(x + TUNE.WB / 2),
+    jolt: 0,
+    skid: false,
+    spec: { ...TUNE, JOLT: 1, ...spec },
+  };
 }
 
 function stepWheel(w, wx, groundY) {
   const { G, K, C, REST, R } = TUNE;
-  const g = groundY(wx) - R, oldY = w.y;
+  const g = groundY(wx) - R,
+    oldY = w.y;
   w.vy += G;
   let y = oldY + w.vy;
   if (y >= g) {
-    y = g; w.vy = y - oldY; w.grounded = true;
+    y = g;
+    w.vy = y - oldY;
+    w.grounded = true;
   } else {
     if (w.grounded) w.vy *= 0.6; // just left the ground: don't launch at full tracking speed
     w.grounded = false;
@@ -25,16 +36,40 @@ function stepWheel(w, wx, groundY) {
   w.y = y;
 
   const a = -K * (w.b - (w.y - REST)) - C * (w.bv - w.vy);
-  w.bv += a; w.b += w.bv;
+  w.bv += a;
+  w.b += w.bv;
   let jolt = Math.abs(a);
-  if (w.b > w.y + 1) { jolt += Math.abs(w.bv - w.vy) * 0.5; w.b = w.y + 1; w.bv = w.vy; } // bottomed out
-  if (w.b < w.y - 7) { w.b = w.y - 7; w.bv = w.vy; }
+  if (w.b > w.y + 1) {
+    jolt += Math.abs(w.bv - w.vy) * 0.5;
+    w.b = w.y + 1;
+    w.bv = w.vy;
+  } // bottomed out
+  if (w.b < w.y - 7) {
+    w.b = w.y - 7;
+    w.bv = w.vy;
+  }
   return jolt;
 }
 
 // input: { throttle, brake, handbrake }   surf: { drag, traction, wind }
 export function stepTruck(t, input, groundY, surf = { drag: TUNE.DRAG, traction: 1, wind: 0 }) {
-  const { ACCEL, BRAKE, HBRAKE, SKID, SKID_V, STOP_V, STOP_JOLT, STOP_JOLT_V, REV_JOLT, COAST, SLOPE_G, MAXV, MAXREV, WB, JOLT } = t.spec;
+  const {
+    ACCEL,
+    BRAKE,
+    HBRAKE,
+    SKID,
+    SKID_V,
+    STOP_V,
+    STOP_JOLT,
+    STOP_JOLT_V,
+    REV_JOLT,
+    COAST,
+    SLOPE_G,
+    MAXV,
+    MAXREV,
+    WB,
+    JOLT,
+  } = t.spec;
   let brakeJolt = 0;
   t.skid = false;
   if (t.rear.grounded || t.front.grounded) {
@@ -43,7 +78,8 @@ export function stepTruck(t, input, groundY, surf = { drag: TUNE.DRAG, traction:
     const slam = input.brake && !input.handbrake && t.vx > STOP_V;
     if (input.handbrake || slam) {
       const sp = Math.abs(t.vx);
-      if (sp > STOP_V) brakeJolt = (STOP_JOLT + STOP_JOLT_V * sp) * (slam ? REV_JOLT : 1); // harder the faster you were going
+      // harder the faster you were going
+      if (sp > STOP_V) brakeJolt = (STOP_JOLT + STOP_JOLT_V * sp) * (slam ? REV_JOLT : 1);
       t.skid = sp > SKID_V; // wheels locked at speed: slide until slow enough to bite
       t.vx -= Math.sign(t.vx) * Math.min(sp, t.skid ? SKID : HBRAKE);
     } else {
@@ -57,7 +93,10 @@ export function stepTruck(t, input, groundY, surf = { drag: TUNE.DRAG, traction:
   if (!input.handbrake) t.vx += surf.wind;
   t.vx = Math.max(MAXREV, Math.min(MAXV, t.vx));
   t.x += t.vx;
-  if (t.x < 30) { t.x = 30; t.vx = 0; }
+  if (t.x < 30) {
+    t.x = 30;
+    t.vx = 0;
+  }
 
   const jr = stepWheel(t.rear, t.x - WB / 2, groundY);
   const jf = stepWheel(t.front, t.x + WB / 2, groundY);

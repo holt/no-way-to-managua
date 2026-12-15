@@ -4,12 +4,18 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { install } from './dom-stub.js';
 
-const dom = install({ search: '?stage=3', touchKeys: ['throttle', 'brake', 'handbrake', 'start', 'up', 'down', 'mute'] });
+const dom = install({
+  search: '?stage=3',
+  touchKeys: ['throttle', 'brake', 'handbrake', 'start', 'up', 'down', 'mute'],
+});
 const { game } = await import('../src/main.js');
 const { isMuted } = await import('../src/audio.js');
 const { LIVES } = await import('../src/config.js');
 
-const finish = () => { game.world.truck.x = game.world.terrain.finishX + 5; dom.frames(5); };
+const finish = () => {
+  game.world.truck.x = game.world.terrain.finishX + 5;
+  dom.frames(5);
+};
 
 test('?stage=3 starts stage 3 as a practice run with a full set of trucks', () => {
   dom.frames(1);
@@ -59,11 +65,15 @@ test('mute survives pausing, clearing a stage and starting the next', () => {
 
 test('the MUTE touch button toggles mute, once per tap however long it is held', () => {
   assert.equal(isMuted(), false);
-  dom.touch('mute', 'pointerdown'); dom.frames(30); dom.touch('mute', 'pointerup');
+  dom.touch('mute', 'pointerdown');
+  dom.frames(30);
+  dom.touch('mute', 'pointerup');
   assert.equal(isMuted(), true);
   assert.equal(dom.button('mute').attrs['aria-pressed'], 'true', 'the button shows it is on');
   assert.equal(dom.button('throttle').attrs['aria-pressed'], undefined, 'and only that button');
-  dom.touch('mute', 'pointerdown'); dom.frames(2); dom.touch('mute', 'pointerup');
+  dom.touch('mute', 'pointerdown');
+  dom.frames(2);
+  dom.touch('mute', 'pointerup');
   assert.equal(isMuted(), false);
   assert.equal(dom.button('mute').attrs['aria-pressed'], 'false');
 });
@@ -75,20 +85,25 @@ test('a practice run scores on screen but never saves a high score', () => {
 });
 
 test('a real run saves the high score as soon as a stage is cleared', () => {
-  dom.frames(200);                       // stage 4 intro -> play
-  game.world.truck.x = 0; game.world.cargo.v = 100; game.world.cargo.exploded = true;
-  for (let life = LIVES; life >= 1; life--) { // burn the practice trucks to get back to the title
+  dom.frames(200); // stage 4 intro -> play
+  game.world.truck.x = 0;
+  game.world.cargo.v = 100;
+  game.world.cargo.exploded = true;
+  for (let life = LIVES; life >= 1; life--) {
+    // burn the practice trucks to get back to the title
     game.world.cargo.exploded = true;
     dom.frames(140);
     if (life > 1) dom.frames(200);
   }
   assert.equal(game.state, 'gameover');
   assert.equal(dom.storage.writes, 0);
-  dom.frames(60); dom.tap('Enter');
+  dom.frames(60);
+  dom.tap('Enter');
   assert.equal(game.state, 'title');
   dom.tap('Enter');
   assert.equal(game.state, 'select');
-  dom.frames(12); dom.tap('Enter');
+  dom.frames(12);
+  dom.tap('Enter');
   assert.equal(game.practice, false);
   dom.frames(200);
   assert.equal(game.state, 'play');
@@ -106,10 +121,10 @@ test('retrying a stage keeps the fork road you chose; a new stage starts on the 
   startStage(forked);
   assert.equal(game.world.route, 'low');
   assert.equal(setRoute(game.world, 'high'), true);
-  startStage(forked);                      // what happens after losing a truck
+  startStage(forked); // what happens after losing a truck
   assert.equal(game.world.route, 'high');
   startStage(forked + 1);
   assert.equal(game.world.route, 'low');
-  startStage(forked);                      // arriving fresh from another stage
+  startStage(forked); // arriving fresh from another stage
   assert.equal(game.world.route, 'low');
 });
