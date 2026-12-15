@@ -20,6 +20,8 @@ export function initHazards(terrain) {
     shooters: of('shooter').map((h) => ({ x: h.x, flash: 0 })),
     shells: [],
     craters: [], // { x, r, depth }: holes blown in the ground
+    debris: [], debrisCool: 90, // burning wreckage in the air: { tx, x0, t, T, seed }
+    fires: [],  // { x, t0 }: where a piece came down and is still burning (scenery)
   };
 }
 
@@ -94,6 +96,42 @@ function stepAmbush(w) {
   if (hz.shells.some((s) => s.done)) hz.shells = hz.shells.filter((s) => !s.done);
 }
 
+// Burning wreckage thrown up by the well and coming down on the road. Each piece is in plain sight all the
+// way down and kills outright if it lands on the truck, so it has to be read and dodged by changing pace.
+export const DEBRIS_TIME = 120, DEBRIS_H = 215, DEBRIS_DRIFT = 80, DEBRIS_HIT = 20, DEBRIS_NEAR = 30, DEBRIS_SCATTER = 12, DEBRIS_AIM_V = 0.8;
+export function debrisPos(s, groundY, t = s.t) {
+  const p = Math.max(0, Math.min(1, t / s.T));
+  return { x: s.x0 + (s.tx - s.x0) * p, y: groundY(s.tx) - DEBRIS_H * (1 - p) };
+}
+function stepDebris(w) {
+  const hz = w.hazards, tr = w.truck, cfg = w.stage.debris, end = w.terrain.finishX;
+  for (const f of hz.fires) if (w.t - f.t0 > 300) f.done = true;
+  if (hz.fires.some((f) => f.done)) hz.fires = hz.fires.filter((f) => !f.done);
+
+  if (tr.x > cfg.from && tr.x < end - 60 && --hz.debrisCool <= 0) {
+    const prog = Math.min(1, (tr.x - cfg.from) / (end - cfg.from)); // it comes down thicker nearer the well
+    hz.debrisCool = Math.round((cfg.slow + (cfg.fast - cfg.slow) * prog) * (0.7 + 0.6 * w.rng()));
+    // A truck making good speed has a piece coming down on where it will be; a crawling one is not singled out
+    // (it could not get clear in time). Either way more falls at random on the road around and ahead.
+    const fast = Math.abs(tr.vx) > DEBRIS_AIM_V;
+    const stray = () => tr.x - 50 + w.rng() * 300;
+    const aims = [fast ? tr.x + tr.vx * DEBRIS_TIME + (w.rng() * 2 - 1) * DEBRIS_SCATTER : stray()];
+    if (w.rng() < 0.5) aims.push(stray());
+    aims.forEach((tx, i) => hz.debris.push({ tx, x0: tx + DEBRIS_DRIFT, t: -i * 14, T: DEBRIS_TIME, seed: Math.floor(w.rng() * 97) }));
+    w.events.push({ type: 'debris' });
+  }
+  for (const s of hz.debris) {
+    if (++s.t < s.T) continue;
+    s.done = true;
+    const d = Math.abs(s.tx - tr.x), y = w.groundY(s.tx);
+    hz.fires.push({ x: s.tx, t0: w.t });
+    if (d < DEBRIS_HIT) { bumpCargo(w.cargo, 100); w.events.push({ type: 'debrishit', x: s.tx, y }); }
+    else if (d < DEBRIS_NEAR) { bumpCargo(w.cargo, 12); w.events.push({ type: 'debrisnear', x: s.tx, y }); }
+    else w.events.push({ type: 'debrisland', x: s.tx, y });
+  }
+  if (hz.debris.some((s) => s.done)) hz.debris = hz.debris.filter((s) => !s.done);
+}
+
 // How deep inside a crater world x is: 0 outside, 1 at the centre.
 export function craterAt(hz, x) {
   let v = 0;
@@ -105,6 +143,7 @@ export function stepHazards(w) {
   const hz = w.hazards, tr = w.truck, half = TUNE.WB / 2;
   const wheels = [tr.x - half, tr.x + half];
   if (hz.ambushes.length) stepAmbush(w);
+  if (w.stage.debris) stepDebris(w);
 
   for (const r of hz.rocks) {
     if (r.state === 'idle') {

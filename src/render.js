@@ -2,7 +2,7 @@
 import { W, H, HUD_H, S, GROUND_SY, PAL as C } from './config.js';
 import { GLYPHS } from './sprites.js';
 import { BASE_Y } from './terrain.js';
-import { gustAmp, shellPos, craterAt } from './hazards.js';
+import { gustAmp, shellPos, craterAt, debrisPos } from './hazards.js';
 import { sharedArt, themeArt, hash } from './art.js';
 
 let ctx;
@@ -357,6 +357,13 @@ function drawHazards(w, camX, camY, t) {
     img(A.nest, sx - 17, gy - 24);
     if (s.flash > 0) { disc(sx + 7, gy - 22, 3 + s.flash * 0.6, s.flash > 5 ? C.white : C.yellow, 1); disc(sx + 7, gy - 30 - (10 - s.flash) * 2, 4, C.g4, 2); }
   }
+  for (const f of w.hazards.fires) { // wreckage burning itself out where it fell
+    const sx = f.x * S - camX;
+    if (sx < -30 || sx > W + 30) continue;
+    const age = w.t - f.t0, k = Math.max(0, 1 - age / 300), gy = Math.round(w.groundY(f.x) * S - camY);
+    R(sx - 5, gy - 2, 10, 3, C.black); R(sx - 3, gy - 4, 5, 2, C.g2);
+    if (k > 0.05) flame(sx, gy - 2, 6 + 10 * k, 6 + 16 * k, t, f.x);
+  }
   for (const s of w.hazards.shells) { // the round and its smoke trail; where it lands is for the driver to judge
     if (s.t < 0) continue;
     for (let k = 6; k >= 1; k--) { const p = shellPos(s, w.groundY, s.t - k * 3); R(p.x * S - camX, p.y * S - camY, k < 3 ? 2 : 1, k < 3 ? 2 : 1, k < 3 ? C.g5 : C.g3); }
@@ -449,6 +456,8 @@ function drawDark(w, camX, camY, t, wellOut) {
     if (d.type === 'flare') lights.push({ x: sx, y: gy - 92, r: flareLit(d, t) ? 96 + (t & 2) * 2 : 18 });
     if (d.type === 'well') lights.push({ x: sx, y: gy - 70, r: wellOut ? 120 : 150 + (t & 3) * 2 });
   }
+  for (const f of w.hazards.fires) lights.push({ x: f.x * S - camX, y: w.groundY(f.x) * S - camY - 6, r: 10 + 26 * Math.max(0, 1 - (w.t - f.t0) / 300) + (t & 2) });
+  for (const d of w.hazards.debris) if (d.t >= 0) { const q = debrisPos(d, w.groundY); lights.push({ x: q.x * S - camX, y: q.y * S - camY, r: 22 + (t & 2) }); }
   for (const [grow, col] of [[34, 'rgba(3,3,14,0.34)'], [16, 'rgba(3,3,14,0.4)'], [0, 'rgba(3,3,14,0.5)']]) {
     for (let y = HUD_H; y < H; y++) {
       const iv = [], rag = (y & 1) * 2 + ((y >> 1) & 1);
@@ -512,4 +521,22 @@ export function drawWorld(w, v) {
   drawWeather(w, th, camX, camY, t);
   if (A.fg) { const off = Math.floor(camX * 1.6) % 720; ctx.drawImage(A.fg, -off, H - 26); ctx.drawImage(A.fg, 720 - off, H - 26); }
   if (th.dark) drawDark(w, camX, camY, t, v.wellOut);
+  drawDebris(w, camX, camY, t); // over the darkness: it is its own light
+}
+
+// Falling wreckage: a tumbling black chunk wrapped in fire, shedding a trail of sparks and smoke.
+function drawDebris(w, camX, camY, t) {
+  for (const s of w.hazards.debris) {
+    if (s.t < 0) continue;
+    for (let k = 9; k >= 1; k--) {
+      const q = debrisPos(s, w.groundY, s.t - k * 2.5), j = hash(s.seed + k * 5.1 + (t >> 2)) * 4 - 2;
+      const x = q.x * S - camX + j, y = q.y * S - camY - k;
+      if (k > 5) R(x, y, 2, 2, k & 1 ? C.g3 : C.g2); else R(x, y, k < 3 ? 3 : 2, k < 3 ? 3 : 2, k < 3 ? C.yellow : k < 5 ? C.orange : C.red);
+    }
+    const p = debrisPos(s, w.groundY), x = p.x * S - camX, y = p.y * S - camY;
+    blob(x, y, 7, C.dred, s.seed); blob(x, y, 5.5, C.red, s.seed + 1); blob(x - 1, y + 1, 4, C.orange, s.seed + 2);
+    blob(x - 1, y + 1, 2.5, C.yellow, s.seed + 3);
+    const a = t * 0.3 + s.seed;
+    R(x - 2 + Math.cos(a) * 1.5, y - 2 + Math.sin(a) * 1.5, 4, 3, C.black); R(x - 1, y - 1, 2, 1, C.g2);
+  }
 }

@@ -34,9 +34,9 @@ export const TUNE = {
   BRAKE: 0.04,
   HBRAKE: 0.12,
   STOP_V: 0.4,    // handbrake above this speed throws the load forward...
-  STOP_JOLT: 0.1, // ...by this much per step,
+  STOP_JOLT: 0.16, // ...by this much per step,
   STOP_JOLT_V: 0.11, // plus this much per unit of speed: the faster you were going, the worse it is
-  REV_JOLT: 1.4,  // slamming into reverse at speed is this much worse than the handbrake
+  REV_JOLT: 1.6,  // slamming into reverse at speed is this much worse than the handbrake
   PLANK_FAST: 1.2,   // at this speed or more a weak plank takes no strain at all
   PLANK_BREAK: 3,    // strain a weak plank can take: a wheel must cross at about 0.85 or faster
   GUST_SWAY: 0.05,   // a gusting bridge shakes the load by this much per step at full ripple, even parked,

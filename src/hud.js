@@ -49,12 +49,14 @@ export function drawPlayBanners(g) {
   const w = g.world, tr = w.truck, fx = w.terrain.forkX;
   if (fx != null && tr.x < fx - 40 && tr.x > fx - 420) {
     banner('FORK AHEAD - CHOOSE YOUR ROAD', 34, C.yellow);
-    banner('^ HIGH ROAD: LONG, SMOOTH', 49, w.route === 'high' ? C.white : C.g4);
+    banner('^ HIGH ROAD: LONG, LOOSE ROCK', 49, w.route === 'high' ? C.white : C.g4);
     banner('~ LOW ROAD: SHORT, ROUGH', 64, w.route === 'low' ? C.white : C.g4);
   } else if (w.terrain.zoneAt(tr.x, 'bridge') && gustWarning(w.t) && g.t & 8) {
     banner('WIND!', 34, C.white, C.dred);
   } else if (w.hazards.shells.length && g.t & 8) {
     banner('INCOMING!', 34, C.white, C.dred);
+  } else if (w.hazards.debris.length && g.t & 8) {
+    banner('LOOK UP!', 34, C.white, C.dred);
   } else if (w.t < 240 && g.stage === 0) {
     banner('> DRIVE   EASE OFF TO SLOW   SPACE HANDBRAKE', 34, C.white);
   }

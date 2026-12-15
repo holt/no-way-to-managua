@@ -73,6 +73,14 @@ function handleEvents(w) {
       case 'rockland': sfx.rock(); puff(e.x, e.y, 22, [PAL.g3, PAL.g5, PAL.b6], 1.8, 0.08, 34, 3); g.shake = Math.max(g.shake, 4); break;
       case 'rockhit': sfx.rock(); puff(e.x, e.y, 30, [PAL.g3, PAL.g5, PAL.yellow, PAL.b6], 2.2, 0.08, 36, 3); g.shake = 11; break;
       case 'crumble': sfx.crumble(); break;
+      case 'debris': sfx.debris(); break;
+      case 'debrisland': case 'debrisnear': case 'debrishit': {
+        const hit = e.type === 'debrishit', near = e.type === 'debrisnear';
+        sfx.blast(hit ? 0.9 : near ? 0.6 : 0.35);
+        puff(e.x, e.y - 2, hit ? 50 : 26, [PAL.yellow, PAL.orange, PAL.red, PAL.pale, PAL.g2], hit ? 3 : 2, 0.09, 40, 2);
+        g.shake = Math.max(g.shake, hit ? 14 : near ? 8 : 3);
+        break;
+      }
       case 'shot': sfx.mortar(); puff(e.x + 3, e.y, 8, [PAL.g4, PAL.g5, PAL.white], 0.6, -0.02, 30, 3); break;
       case 'shellland': case 'shellnear': case 'shellhit': {
         const hit = e.type === 'shellhit', near = e.type === 'shellnear';
@@ -201,7 +209,7 @@ function draw() {
   const camY = Math.round(g.camY);
   drawWorld(w, {
     camX: g.camX, camY, camXf: g.camXf, camYf: g.camY, t: g.t, particles: g.particles,
-    hideTruck: g.state === 'boom', lightning: g.flash > 0, wellOut: g.state === 'ending', braking: g.state === 'play' && g.braking,
+    hideTruck: w.status === 'exploded', lightning: g.flash > 0, wellOut: g.state === 'ending', braking: g.state === 'play' && g.braking,
   });
   if (g.state === 'boom') drawBoom(g.boomAt.x * S - g.camX, g.boomAt.y * S - camY, g.stateT);
   ctx.restore();

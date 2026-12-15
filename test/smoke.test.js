@@ -39,6 +39,7 @@ test('title -> play -> pause -> explode -> game over -> title', () => {
   }
   key('keyup', 'ArrowRight');
   assert.equal(game.state, 'gameover');
+  assert.equal(game.world.status, 'exploded', 'the wreck stays gone on the game-over screen (the renderer hides the truck on this)');
   frames(60);
   tap('Enter');
   assert.equal(game.state, 'title');

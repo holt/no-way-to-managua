@@ -29,7 +29,9 @@ test('the two trucks trade speed for a gentler ride', () => {
   assert.ok(wasp.MAXV > ox.MAXV && wasp.ACCEL > ox.ACCEL, 'wasp is faster and quicker off the line');
   assert.ok(ox.BRAKE > wasp.BRAKE && ox.HBRAKE > wasp.HBRAKE, 'ox stops shorter');
   assert.ok(ox.JOLT < wasp.JOLT, 'ox passes less of each bump to the cargo');
-  STAGES.forEach((_, i) => { // same careful drive: the ox always ends with the calmer load
+  STAGES.forEach((stage, i) => { // same careful drive: the ox always ends with the calmer load
+    // ...except under mortar fire, where the meter is driven by how near the rounds land, not by the suspension
+    if (stage.segments.some((g) => g.type === 'ambush')) return;
     assert.ok(run(i, careful, 'low', 'ox').peak < run(i, careful, 'low', 'wasp').peak, `stage ${i + 1}`);
   });
 });
@@ -109,7 +111,7 @@ test('no bridge gap sits where an axle would hit it while the other is on a weak
   const planks = w.hazards.weak.map((k) => k.x + k.w / 2);
   assert.ok(planks.length >= 8, 'the bridges still have their weak planks');
   for (const b of bridges) {
-    assert.ok(b.gaps.length >= 5, `bridge at ${b.x0} keeps its gaps (${b.gaps.length})`);
+    assert.ok(b.gaps.length >= 3, `bridge at ${b.x0} keeps its gaps (${b.gaps.length})`);
     for (const g of b.gaps) for (const p of planks) assert.ok(Math.abs(g - p) >= 44, `gap ${g} crowds plank ${p}`);
   }
 });

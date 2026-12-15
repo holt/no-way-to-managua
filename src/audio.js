@@ -79,6 +79,7 @@ export const sfx = {
   clear: () => [0, 4, 7, 12, 16].forEach((n, i) => tone('square', 440 * 2 ** (n / 12), i * 0.09, 0.12, 0.15)),
   over: () => [7, 3, 0, -5].forEach((n, i) => tone('square', 220 * 2 ** (n / 12), i * 0.22, 0.25, 0.15)),
   mortar: () => { noise(0, 0.12, 0.45, 700); tone('triangle', 150, 0, 0.18, 0.4, 50); tone('square', 1500, 0.15, 1.4, 0.035, 320); }, // thump, then the whistle
+  debris: () => { noise(0, 0.9, 0.12, 2400); tone('sawtooth', 900, 0, 1.3, 0.03, 180); }, // a falling, tearing hiss
   blast: (p = 0.6) => { noise(0, 0.5, p, 1000, 90); tone('triangle', 100, 0, 0.35, p * 0.7, 30); },
   skid: () => { noise(0, 0.2, 0.22, 3500); tone('square', 880, 0, 0.18, 0.05, 700); },
   select: () => tone('square', 990, 0, 0.05, 0.12),
