@@ -168,8 +168,6 @@ function update() {
       break;
     case 'play':
       if (esc) { askQuit(); break; }
-      // TEMPORARY playtest aid: N jumps to the next stage. The run stops counting for score.
-      if (pressed('skip')) { g.practice = true; startStage((g.stage + 1) % STAGES.length); break; }
       if (go || pressed('pause')) { setEngine(0, false); setState('paused'); } else play(); break;
     case 'paused': if (esc) askQuit(); else if (go || pressed('pause')) setState('play'); break;
     case 'confirm': // quit dialog: Enter abandons the run, Escape goes back to where you were
