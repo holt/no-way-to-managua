@@ -67,7 +67,7 @@ by the MIT licence on the game's code, and may not be redistributed on their own
 - `src/art.js` - every image is painted procedurally at load: truck, wheels, props, skies, scenery strips, ground texture.
 - `src/titleart.js` - the title screen painting.
 - `src/render.js`, `hud.js`, `sprites.js` (font) - 480x270 canvas renderer, scaled by whole numbers.
-- `src/audio.js` - WebAudio chip synth and sequencer; no audio files.
+- `src/audio.js` - WebAudio chip synth and sequencer for sound effects and fallback music; plays the recorded tracks in `music/` when present.
 - `src/config.js` - title, palette and physics tuning.
 
 ## Tests
