@@ -24,7 +24,7 @@ No build step and no dependencies. ES modules need a web server, so:
 npm start        # python3 serve.py 8080 (static files, never cached)
 ```
 
-Then open <http://localhost:8080>. Add `?stage=3` (1-6) to practise a stage, and `&truck=wasp` (Warlock) or `&truck=ox` (Revenant) to pick the truck for it.
+Then open <http://localhost:8080>. Add `?stage=3` (1-6) to practise a stage, and `&truck=warlock` or `&truck=revenant` to pick the truck for it.
 
 ## Controls
 

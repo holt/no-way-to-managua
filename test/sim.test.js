@@ -25,14 +25,14 @@ for (const truck of TRUCK_IDS) {
 }
 
 test('the two trucks trade speed for a gentler ride', () => {
-  const { wasp, ox } = TRUCKS;
-  assert.ok(wasp.MAXV > ox.MAXV && wasp.ACCEL > ox.ACCEL, 'wasp is faster and quicker off the line');
-  assert.ok(ox.BRAKE > wasp.BRAKE && ox.HBRAKE > wasp.HBRAKE, 'ox stops shorter');
-  assert.ok(ox.JOLT < wasp.JOLT, 'ox passes less of each bump to the cargo');
-  STAGES.forEach((stage, i) => { // same careful drive: the ox always ends with the calmer load
+  const { warlock, revenant } = TRUCKS;
+  assert.ok(warlock.MAXV > revenant.MAXV && warlock.ACCEL > revenant.ACCEL, 'warlock is faster and quicker off the line');
+  assert.ok(revenant.BRAKE > warlock.BRAKE && revenant.HBRAKE > warlock.HBRAKE, 'revenant stops shorter');
+  assert.ok(revenant.JOLT < warlock.JOLT, 'revenant passes less of each bump to the cargo');
+  STAGES.forEach((stage, i) => { // same careful drive: the revenant always ends with the calmer load
     // ...except under mortar fire, where the meter is driven by how near the rounds land, not by the suspension
     if (stage.segments.some((g) => g.type === 'ambush')) return;
-    assert.ok(run(i, careful, 'low', 'ox').peak < run(i, careful, 'low', 'wasp').peak, `stage ${i + 1}`);
+    assert.ok(run(i, careful, 'low', 'revenant').peak < run(i, careful, 'low', 'warlock').peak, `stage ${i + 1}`);
   });
 });
 
@@ -81,17 +81,17 @@ test('a gust on the bridge punishes speed and spares a crawl', () => {
     }
     return w.cargo.peak;
   };
-  for (const id of ['ox', 'wasp']) {
+  for (const id of ['revenant', 'warlock']) {
     assert.ok(ride(id, 0.25) < 20, `${id} crawling stays calm`);
     assert.ok(ride(id, 1) > 50, `${id} at a normal pace takes a heavy hit`);
     assert.equal(ride(id, 2.2), 100, `${id} flat out blows up`);
   }
-  assert.ok(ride('wasp', 0.6) > ride('ox', 0.6), 'the wasp feels it more');
+  assert.ok(ride('warlock', 0.6) > ride('revenant', 0.6), 'the warlock feels it more');
 });
 
 test('a weak plank breaks under a slow wheel and holds under a brisk one', () => {
   const cross = (v) => {
-    const w = createWorld(2, 'low', 'ox');
+    const w = createWorld(2, 'low', 'revenant');
     const k = w.hazards.weak[0];
     w.truck.x = k.x - 40;
     for (let i = 0; i < 600 && w.truck.x < k.x + 40; i++) {

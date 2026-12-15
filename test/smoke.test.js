@@ -15,13 +15,13 @@ test('title -> play -> pause -> explode -> game over -> title', () => {
   assert.equal(game.practice, false);
   tap('Enter');
   assert.equal(game.state, 'select');
-  assert.equal(game.truckId, 'ox');
+  assert.equal(game.truckId, 'revenant');
   tap('ArrowLeft');
-  assert.equal(game.truckId, 'wasp');
+  assert.equal(game.truckId, 'warlock');
   frames(12);
   tap('Enter');
   assert.equal(game.state, 'intro');
-  assert.equal(game.world.truckId, 'wasp');
+  assert.equal(game.world.truckId, 'warlock');
   assert.ok(game.world.truck.spec.MAXV > 2.4);
   frames(200);
   assert.equal(game.state, 'play');
@@ -46,7 +46,7 @@ test('title -> play -> pause -> explode -> game over -> title', () => {
 });
 
 test('every stage renders, and the last one leads to the ending', () => {
-  game.truckId = 'ox'; // this test teleports the truck around; the gentler truck tolerates it
+  game.truckId = 'revenant'; // this test teleports the truck around; the gentler truck tolerates it
   for (let i = 0; i < STAGES.length; i++) {
     startStage(i);
     frames(200);

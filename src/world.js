@@ -6,7 +6,7 @@ import { createTruck, stepTruck } from './truck.js';
 import { createCargo, stepCargo, bumpCargo } from './cargo.js';
 import { initHazards, hazardOffset, stepHazards, gustAmp } from './hazards.js';
 
-export function createWorld(stageIndex, route = 'low', truckId = 'ox') {
+export function createWorld(stageIndex, route = 'low', truckId = 'revenant') {
   const stage = STAGES[stageIndex];
   const w = {
     stageIndex, stage, route, truckId, t: 0, timer: stage.time * 60, status: 'run', events: [],

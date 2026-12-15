@@ -73,7 +73,7 @@ test('glyphs are 5x7', () => {
   }
 });
 
-test('handbrake at speed skids before it bites, and the ox stops shorter than the wasp', async () => {
+test('handbrake at speed skids before it bites, and the revenant stops shorter than the warlock', async () => {
   const { TRUCKS } = await import('../src/config.js');
   const stop = (spec) => {
     const ground = () => 190, t = createTruck(100, ground, spec);
@@ -89,12 +89,12 @@ test('handbrake at speed skids before it bites, and the ox stops shorter than th
     assert.equal(t.skid, false, 'not skidding once stopped');
     return { dist: t.x - x0, skidFrames, firstDrop };
   };
-  const ox = stop(TRUCKS.ox), wasp = stop(TRUCKS.wasp);
-  assert.ok(ox.skidFrames > 3 && wasp.skidFrames > ox.skidFrames, `skid frames ox ${ox.skidFrames}, wasp ${wasp.skidFrames}`);
-  assert.ok(ox.firstDrop < TRUCKS.ox.HBRAKE, 'sliding slows the truck less than a gripping brake');
-  assert.ok(ox.dist < wasp.dist - 5, `stopping distance ox ${ox.dist.toFixed(1)}, wasp ${wasp.dist.toFixed(1)}`);
+  const revenant = stop(TRUCKS.revenant), warlock = stop(TRUCKS.warlock);
+  assert.ok(revenant.skidFrames > 3 && warlock.skidFrames > revenant.skidFrames, `skid frames revenant ${revenant.skidFrames}, warlock ${warlock.skidFrames}`);
+  assert.ok(revenant.firstDrop < TRUCKS.revenant.HBRAKE, 'sliding slows the truck less than a gripping brake');
+  assert.ok(revenant.dist < warlock.dist - 5, `stopping distance revenant ${revenant.dist.toFixed(1)}, warlock ${warlock.dist.toFixed(1)}`);
 
-  const slow = createTruck(100, () => 190, TRUCKS.ox); // below the threshold there is no skid at all
+  const slow = createTruck(100, () => 190, TRUCKS.revenant); // below the threshold there is no skid at all
   slow.vx = 1.0;
   stepTruck(slow, { ...idle, handbrake: true }, () => 190);
   assert.equal(slow.skid, false);
@@ -113,7 +113,7 @@ test('a sudden stop raises the nitro meter, more from higher speed, and not at a
   const slow = cost(base, 0.8), mid = cost(base, 1.4), fast = cost(base, 2.2);
   assert.ok(slow > 0 && mid > slow * 2 && fast > mid * 1.5, `meter cost: ${slow.toFixed(1)} / ${mid.toFixed(1)} / ${fast.toFixed(1)}`);
   assert.ok(fast < 100, 'one emergency stop on its own never detonates the load');
-  assert.ok(cost(TRUCKS.wasp, 2.0) > cost(TRUCKS.ox, 2.0) * 1.5, 'the wasp pays more for the same stop');
+  assert.ok(cost(TRUCKS.warlock, 2.0) > cost(TRUCKS.revenant, 2.0) * 1.5, 'the warlock pays more for the same stop');
 });
 
 test('reverse at speed costs more nitro than the handbrake; easing off costs nothing', async () => {
@@ -125,7 +125,7 @@ test('reverse at speed costs more nitro than the handbrake; easing off costs not
     for (let i = 0; i < frames && t.vx > 0.05; i++) stepCargo(c, stepTruck(t, { ...idle, ...input }, ground));
     return { peak: c.peak, vx: t.vx };
   };
-  for (const spec of [TRUCKS.wasp, TRUCKS.ox]) {
+  for (const spec of [TRUCKS.warlock, TRUCKS.revenant]) {
     const hand = cost(spec, 1.8, { handbrake: true }).peak, rev = cost(spec, 1.8, { brake: true }).peak;
     assert.ok(hand > 0 && rev > hand * 1.2, `${spec.name}: handbrake ${hand.toFixed(1)}, reverse ${rev.toFixed(1)}`);
   }

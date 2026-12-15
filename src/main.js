@@ -22,7 +22,7 @@ function saveHi() {
 // States: title, select, intro, confirm (quit dialog), play, paused, boom, late, clear, gameover, ending
 export const game = {
   state: 'title', stateT: 0, t: 0, stage: 0, lives: LIVES, score: 0, hi: loadHi(),
-  world: createWorld(0), camX: 0, camY: 0, particles: [], shake: 0, flash: 0, tally: null, lastThud: 0, boomAt: null, braking: false, practice: false, quitFrom: null, truckId: 'ox',
+  world: createWorld(0), camX: 0, camY: 0, particles: [], shake: 0, flash: 0, tally: null, lastThud: 0, boomAt: null, braking: false, practice: false, quitFrom: null, truckId: 'revenant',
 };
 
 function setState(s) { game.state = s; game.stateT = 0; }
@@ -268,7 +268,7 @@ playMusic('title', ['title', 0]); // loads and queues now, so it is ready the mo
 // Practice runs start with a fresh set of trucks and never touch the high score.
 const jump = Number(new URLSearchParams(window.location?.search || '').get('stage'));
 const pick = new URLSearchParams(window.location?.search || '').get('truck');
-if (TRUCKS[pick]) game.truckId = pick; // optional: ?stage=3&truck=wasp
+if (TRUCKS[pick]) game.truckId = pick; // optional: ?stage=3&truck=warlock
 if (jump >= 1 && jump <= STAGES.length) { game.practice = true; game.lives = LIVES; game.score = 0; startStage(jump - 1); }
 
 const STEP = 1000 / 60;

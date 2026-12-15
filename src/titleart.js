@@ -76,7 +76,7 @@ function paintCliff(g) {
 function paintTruck(g) {
   const A = sharedArt(), { c: tmp, g: tg } = mk(80, 48), left = 330, base = 214;
   [2, 17, 32].forEach((c) => tg.drawImage(A.crate, c, 1));
-  tg.drawImage(A.trucks.ox, 0, 1);
+  tg.drawImage(A.trucks.revenant, 0, 1);
   tg.drawImage(A.wheels[1], 6, 28); tg.drawImage(A.wheels[3], 54, 28);
   tg.globalCompositeOperation = 'source-atop';            // sink it into silhouette against the glow
   tg.fillStyle = 'rgba(18,4,6,0.72)'; tg.fillRect(0, 0, 80, 48);

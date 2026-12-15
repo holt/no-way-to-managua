@@ -505,8 +505,8 @@ export function sharedArt() {
     const rnd = mulberry32(7);
     shared = {
       trucks: {
-        ox: bakeTruck([C.r1, C.r2, C.r3, C.r4, C.r5]),
-        wasp: bakeTruck(['#4a3406', '#7a5a0c', '#b88a14', '#dcb02c', '#f6d868'], false),
+        revenant: bakeTruck([C.r1, C.r2, C.r3, C.r4, C.r5]),
+        warlock: bakeTruck(['#4a3406', '#7a5a0c', '#b88a14', '#dcb02c', '#f6d868'], false),
       },
       wheels: bakeWheels(), rock: bakeRock(), crate: bakeCrate(), warn: bakeWarn(), nest: bakeNest(), icon: bakeIcon(), hut: bakeHut(),
     };

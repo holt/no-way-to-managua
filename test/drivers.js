@@ -87,7 +87,7 @@ export function careful(w) {
 
 export const reckless = () => ({ throttle: true, brake: false, handbrake: false });
 
-export function run(stageIndex, driver, route = 'low', truckId = 'ox', maxSteps = 60 * 600) {
+export function run(stageIndex, driver, route = 'low', truckId = 'revenant', maxSteps = 60 * 600) {
   const w = createWorld(stageIndex, route, truckId);
   let steps = 0;
   while (w.status === 'run' && steps++ < maxSteps) stepWorld(w, driver(w));
