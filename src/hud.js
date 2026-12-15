@@ -84,7 +84,7 @@ export function drawTitle(g) {
   text('ONLY THE NITRO CAN SNUFF IT.', 8, H - 27, C.b8, 1, C.black);
   if (t & 32) textC('PRESS ENTER', 184, C.yellow, 1, C.black);
   let kx = 8; // control legend: the key in yellow, what it does in the usual tan
-  for (const [key, does] of [['>', 'DRIVE'], ['<', 'REVERSE'], ['SPACE', 'HANDBRAKE'], ['M', 'MUTE']]) {
+  for (const [key, does] of [['>', 'DRIVE'], ['<', 'REVERSE'], ['SPACE', 'HANDBRAKE'], ['M', 'MUTE'], ['F', 'FULL SCREEN']]) {
     text(key, kx, H - 12, C.yellow, 1, C.black); kx += textW(`${key} `);
     text(does, kx, H - 12, C.b7, 1, C.black); kx += textW(`${does}  `);
   }

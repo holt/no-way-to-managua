@@ -35,6 +35,7 @@ Then open <http://localhost:8080>. Add `?stage=3` (1-6) to practise a stage, and
 | `Enter` / `P` | Start, pause |
 | `Esc` | Quit to the title screen (asks first). Also offered on the pause screen |
 | `M` | Mute |
+| `F` | Full screen, on and off. `Esc` also leaves it; press `Esc` again to quit |
 | `N` | Skip to the next stage. **Temporary playtest aid**: the run stops scoring. To be removed |
 
 Touch devices get on-screen buttons.
