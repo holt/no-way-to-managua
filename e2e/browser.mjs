@@ -321,6 +321,7 @@ test('on a phone held sideways the buttons fit in one row, and tapping MUTE mute
     assert.equal(new Set(boxes.map((b) => b.top)).size, 1, 'one row');
     const mute = boxes.find((b) => b.key === 'mute'),
       pressed = () => page.evaluate(`document.querySelector('[data-key="mute"]').getAttribute('aria-pressed')`);
+    assert.equal(await pressed(), 'false', 'the button says it is off before it is ever touched');
     await tapButton(mute);
     await page.waitFor('__gains[0].gain.value === 0', 'mute by touch');
     assert.equal(await pressed(), 'true');

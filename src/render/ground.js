@@ -156,7 +156,8 @@ export function drawProps(w, A, camX, camY, front) {
     n = A.props.length;
   for (let wx = Math.max(4, x0); wx < x0 + W / S + 20 && wx < surf.length - 4; wx++) {
     const h = hash(wx * 9.71 + w.stage.seed);
-    if (h < 0.95 || h > 0.988 !== front || surf[wx] || surf[wx - 3] || surf[wx + 3]) continue;
+    const inFront = h > 0.988; // a few props stand in front of the truck, most behind it
+    if (h < 0.95 || inFront !== front || surf[wx] || surf[wx - 3] || surf[wx + 3]) continue;
     const p = A.props[Math.floor(hash(wx * 3.3) * n)];
     img(p, wx * S - camX - p.width / 2, w.terrain.h(wx) * S - camY - p.height + 2);
   }

@@ -35,7 +35,11 @@ export function install({ search = '', touchKeys = [], stored = null } = {}) {
     hidden: false,
     getElementById: mkCanvas,
     createElement: mkCanvas,
-    querySelectorAll: () => buttons,
+    // understands the two selectors the game uses: [data-key] and [data-key="name"]
+    querySelectorAll: (sel) => {
+      const name = /\[data-key="?([\w-]+)"?\]/.exec(sel)?.[1];
+      return name ? buttons.filter((b) => b.dataset.key === name) : buttons;
+    },
     addEventListener: (n, f) => (docHandlers[n] ||= []).push(f),
   };
   globalThis.window = {

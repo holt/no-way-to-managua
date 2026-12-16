@@ -2,25 +2,19 @@
 // The force the suspension passes into the chassis is the "jolt" the cargo feels.
 import { TUNE } from './config.js';
 
-// spec: optional per-truck overrides of TUNE (see TRUCKS in config.js)
-export function createTruck(x, groundY, spec = {}) {
+// overrides: per-truck changes to TUNE (see TRUCKS in config.js). Everything the truck does, suspension
+// included, reads the merged result, `spec`.
+export function createTruck(x, groundY, overrides = {}) {
+  const spec = { ...TUNE, JOLT: 1, ...overrides };
   const mk = (wx) => {
-    const y = groundY(wx) - TUNE.R;
-    return { y, vy: 0, b: y - TUNE.REST, bv: 0, grounded: true };
+    const y = groundY(wx) - spec.R;
+    return { y, vy: 0, b: y - spec.REST, bv: 0, grounded: true };
   };
-  return {
-    x,
-    vx: 0,
-    rear: mk(x - TUNE.WB / 2),
-    front: mk(x + TUNE.WB / 2),
-    jolt: 0,
-    skid: false,
-    spec: { ...TUNE, JOLT: 1, ...spec },
-  };
+  return { x, vx: 0, rear: mk(x - spec.WB / 2), front: mk(x + spec.WB / 2), jolt: 0, skid: false, spec };
 }
 
-function stepWheel(w, wx, groundY) {
-  const { G, K, C, REST, R } = TUNE;
+function stepWheel(w, wx, groundY, spec) {
+  const { G, K, C, REST, R } = spec;
   const g = groundY(wx) - R,
     oldY = w.y;
   w.vy += G;
@@ -98,8 +92,8 @@ export function stepTruck(t, input, groundY, surf = { drag: TUNE.DRAG, traction:
     t.vx = 0;
   }
 
-  const jr = stepWheel(t.rear, t.x - WB / 2, groundY);
-  const jf = stepWheel(t.front, t.x + WB / 2, groundY);
+  const jr = stepWheel(t.rear, t.x - WB / 2, groundY, t.spec);
+  const jf = stepWheel(t.front, t.x + WB / 2, groundY, t.spec);
   t.jolt = (Math.max(jr, jf) + brakeJolt) * JOLT;
   return t.jolt;
 }

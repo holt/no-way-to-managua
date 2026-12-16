@@ -64,3 +64,26 @@ test('escape backs out of truck selection, and a fresh run starts clean afterwar
   assert.equal(game.score, 0);
   assert.equal(game.world.truck.x < 80, true);
 });
+
+test('dust and smoke hang still while paused or while the quit dialog is up, and move again after', () => {
+  startRun();
+  dom.key('keydown', 'ArrowRight');
+  dom.frames(90);
+  dom.key('keyup', 'ArrowRight');
+  assert.ok(game.particles.length > 0, 'driving has thrown up some particles');
+  const snapshot = () => JSON.stringify(game.particles.map((p) => [p.x, p.y, p.life]));
+  dom.tap('Enter');
+  assert.equal(game.state, 'paused');
+  const paused = snapshot();
+  dom.frames(60);
+  assert.equal(snapshot(), paused, 'nothing moved or faded while paused');
+  dom.tap('Escape');
+  assert.equal(game.state, 'confirm');
+  dom.frames(60);
+  assert.equal(snapshot(), paused, 'nor behind the quit dialog');
+  dom.tap('Escape');
+  dom.tap('Enter');
+  assert.equal(game.state, 'play');
+  dom.frames(10);
+  assert.notEqual(snapshot(), paused, 'they move again once play resumes');
+});

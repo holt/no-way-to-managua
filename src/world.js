@@ -6,6 +6,8 @@ import { createTruck, stepTruck } from './truck.js';
 import { createCargo, stepCargo, bumpCargo } from './cargo.js';
 import { initHazards, hazardOffset, stepHazards, gustAmp } from './hazards.js';
 
+const stageRng = (stage) => mulberry32(stage.seed * 7919 + 1);
+
 export function createWorld(stageIndex, route = 'low', truckId = 'revenant') {
   const stage = STAGES[stageIndex];
   const w = {
@@ -19,7 +21,7 @@ export function createWorld(stageIndex, route = 'low', truckId = 'revenant') {
     events: [],
     terrain: buildTerrain(stage, route),
     cargo: createCargo(),
-    rng: mulberry32(stage.seed * 7919 + 1), // seeded, so a stage plays out the same way every attempt
+    rng: stageRng(stage), // seeded, so a stage plays out the same way every attempt
   };
   w.hazards = initHazards(w.terrain);
   w.groundY = (x) => w.terrain.h(x) + hazardOffset(w.hazards, x, w.t);
@@ -34,6 +36,7 @@ export function setRoute(w, route) {
   w.route = route;
   w.terrain = buildTerrain(w.stage, route);
   w.hazards = initHazards(w.terrain);
+  w.rng = stageRng(w.stage); // so the road taken plays out the same however it was chosen
   return true;
 }
 

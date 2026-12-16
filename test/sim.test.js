@@ -123,3 +123,16 @@ test('no bridge gap sits where an axle would hit it while the other is on a weak
     for (const g of b.gaps) for (const p of planks) assert.ok(Math.abs(g - p) >= 44, `gap ${g} crowds plank ${p}`);
   }
 });
+
+test('a route chosen at the fork plays out exactly as if the stage had started on it', () => {
+  const i = STAGES.findIndex((s) => s.segments.some((g) => g.type === 'fork'));
+  const switched = createWorld(i, 'low'),
+    direct = createWorld(i, 'high');
+  for (let k = 0; k < 7; k++) switched.rng(); // chance already drawn on before the choice is made
+  assert.equal(setRoute(switched, 'high'), true);
+  assert.deepEqual(
+    Array.from({ length: 5 }, () => switched.rng()),
+    Array.from({ length: 5 }, () => direct.rng()),
+  );
+  assert.deepEqual(switched.terrain.heights, direct.terrain.heights);
+});

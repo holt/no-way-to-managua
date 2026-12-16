@@ -103,6 +103,8 @@ function stepAmbush(w) {
         z.rearCool = REAR_PERIOD;
       }
     }
+    // No new volley in the last stretch of a zone. The count-down to the next one only runs short of that
+    // stretch (the || stops before the --), so it waits there instead of running out unseen.
     if (tr.x > z.x1 - 70 || --z.cool > 0) continue;
     z.cool = z.period;
     const n = z.shots++,
@@ -152,6 +154,8 @@ function stepDebris(w) {
   for (const f of hz.fires) if (w.t - f.t0 > 300) f.done = true;
   if (hz.fires.some((f) => f.done)) hz.fires = hz.fires.filter((f) => !f.done);
 
+  // Wreckage falls only between `from` and just short of the well, and the count-down to the next piece only
+  // runs while the truck is in that stretch (the && chain stops before the -- otherwise).
   if (tr.x > cfg.from && tr.x < end - 60 && --hz.debrisCool <= 0) {
     const prog = Math.min(1, (tr.x - cfg.from) / (end - cfg.from)); // it comes down thicker nearer the well
     hz.debrisCool = Math.round((cfg.slow + (cfg.fast - cfg.slow) * prog) * (0.7 + 0.6 * w.rng()));

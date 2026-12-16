@@ -229,6 +229,8 @@ export function preloadMusic(track) {
   if (ac) loadTrack(track);
 }
 
+let requests = 0; // counts calls to play or stop, so a load that finishes late can tell it has been overtaken
+
 // track: file name to look for in music/. fallback: [songName, transpose] for the synth.
 export function playMusic(track, fallback = null) {
   if (!ac) {
@@ -237,8 +239,11 @@ export function playMusic(track, fallback = null) {
   }
   stopMusic();
   wanted = track;
+  const request = ++requests;
   loadTrack(track).then((buf) => {
-    if (wanted !== track) return; // something else was asked for while this was loading
+    // Only the latest request may start anything. Checking the track name alone is not enough: the same
+    // track asked for twice while it loads would start twice, and the first copy could never be stopped.
+    if (request !== requests) return;
     if (!buf) {
       if (fallback) startSynth(...fallback);
       return;
@@ -260,6 +265,7 @@ export function playMusic(track, fallback = null) {
 }
 
 export function stopMusic() {
+  requests++; // whatever is still loading no longer has anyone waiting for it
   pending = null;
   song = null;
   wanted = null;

@@ -29,7 +29,9 @@ const HI_KEY = 'no-way-to-managua-hi';
 const OLD_HI_KEY = 'nitro-haul-hi'; // the game's earlier name: still read, so nobody's high score is lost
 function loadHi() {
   try {
-    return Number(localStorage.getItem(HI_KEY)) || Number(localStorage.getItem(OLD_HI_KEY)) || 0;
+    // the old key is read only when there is nothing at all under the new one
+    const saved = localStorage.getItem(HI_KEY) ?? localStorage.getItem(OLD_HI_KEY);
+    return Number(saved) || 0;
   } catch {
     return 0;
   }
@@ -152,8 +154,8 @@ function update() {
   g.stateT++;
   if (pressed('mute')) {
     const muted = toggleMute();
-    for (const el of document.querySelectorAll('[data-key="mute"]'))
-      if (el.dataset.key === 'mute') el.setAttribute?.('aria-pressed', String(muted)); // the touch button lights up
+    // the touch button lights up
+    for (const el of document.querySelectorAll('[data-key="mute"]')) el.setAttribute('aria-pressed', String(muted));
   }
   g.shake *= 0.88;
   if (g.flash > 0) g.flash--;
@@ -245,13 +247,16 @@ function update() {
       break;
   }
 
-  for (const p of g.particles) {
-    p.x += p.vx;
-    p.y += p.vy;
-    p.vy += p.g;
-    p.life--;
+  // Dust, smoke and skid marks stand still with the world while it is paused or the quit dialog is up.
+  if (g.state !== 'paused' && g.state !== 'confirm') {
+    for (const p of g.particles) {
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += p.g;
+      p.life--;
+    }
+    g.particles = g.particles.filter((p) => p.life > 0);
   }
-  g.particles = g.particles.filter((p) => p.life > 0);
 
   const w = g.world,
     tr = w.truck; // camera, in screen pixels
@@ -350,7 +355,7 @@ playMusic('title', ['title', 0]); // loads and queues now, so it is ready the mo
 const jump = Number(new URLSearchParams(window.location?.search || '').get('stage'));
 const pick = new URLSearchParams(window.location?.search || '').get('truck');
 if (TRUCKS[pick]) game.truckId = pick; // optional: ?stage=3&truck=warlock
-if (jump >= 1 && jump <= STAGES.length) {
+if (Number.isInteger(jump) && jump >= 1 && jump <= STAGES.length) {
   game.practice = true;
   game.lives = LIVES;
   game.score = 0;

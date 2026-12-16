@@ -260,8 +260,13 @@ export function drawStateOverlay(g) {
         [
           ['THE BLAST SNUFFED THE FIRE', C.yellow],
           ['THE WELL IS SAVED.'],
-          [`TRUCKS BONUS  ${g.lives} = ${g.lives * 1000}`, C.g5],
-          [`FINAL SCORE  ${g.score}`, C.orange],
+          // a practice run was not scored, so it is shown no bonus and no total
+          ...(g.practice
+            ? [['PRACTICE - NO SCORE', C.orange]]
+            : [
+                [`TRUCKS BONUS  ${g.lives} = ${g.lives * 1000}`, C.g5],
+                [`FINAL SCORE  ${g.score}`, C.orange],
+              ]),
           ['PRESS ENTER', C.g5],
         ],
         40,
